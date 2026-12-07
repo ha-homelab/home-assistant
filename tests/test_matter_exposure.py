@@ -266,8 +266,11 @@ class MatterExposureTest(unittest.TestCase):
 
     def test_checked_in_manifest_contains_only_explicit_unique_controls(self):
         entries = matter.read_manifest(matter.DEFAULT_MANIFEST)
-        self.assertEqual(len(entries), 46)
-        self.assertEqual(entries['light.porch_one'], 'Porch Light 1')
+        # 46 controls at the 2026-10-22 publication; light.porch_one became
+        # light.backdoor_porch on 2026-11-22, so the porch group lost one member.
+        self.assertEqual(len(entries), 45)
+        self.assertNotIn('light.porch_one', entries)
+        self.assertEqual(entries['light.backdoor_porch'], 'Backdoor Porch Light')
         self.assertEqual(entries['light.porch_two'], 'Porch Light 2')
         self.assertEqual(entries['light.porch_light'], 'Porch Light')
         self.assertEqual(entries['cover.studio_curtains'], 'Studio Curtains')
