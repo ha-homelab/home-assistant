@@ -71,7 +71,7 @@ class MaintenanceRuntimeScope(unittest.TestCase):
     def test_every_docker_scenario_uses_the_same_guard(self):
         steps = workflow("ci.yml")["jobs"]["maintenance-runtime"]["steps"]
         scenarios = [step for step in steps if "run" in step]
-        self.assertEqual(len(scenarios), 28)
+        self.assertEqual(len(scenarios), 29)
         for step in scenarios:
             with self.subTest(step=step["name"]):
                 self.assertTrue(step["run"].startswith("docker run "))
