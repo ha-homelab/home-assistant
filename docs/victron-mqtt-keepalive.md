@@ -73,10 +73,17 @@ come from the topics the installation already uses.
 On start the retained discovery configurations are consumed before any telemetry
 arrives, and the `homeassistant` start and MQTT birth triggers republish them
 from the last announced topic stored in
-`input_text.victron_vebus_grid_topic`. A renumbered instance is adopted from the
-next `Mode` publication, which the keepalive bootstrap requests through the
+`input_text.victron_vebus_grid_topic`. A renumbered instance is adopted from
+the next `Mode` publication, which the keepalive bootstrap requests through the
 Serial alias. An unchanged, still-present instance also keeps republishing its
 configuration, so a broker that lost retained messages recovers without an edit.
+
+A five-minute watchdog covers the case where MQTT connects before this
+automation subscribes, so the birth trigger is missed and `Mode` never changes.
+When any of the three entities is `unknown` or `unavailable`, it requests one
+full-tree read through the portal in the last announced topic; the resulting
+`Mode` re-binds them. Until the first `Mode` has ever been received the stored
+topic is empty, so the first deployment still needs one bootstrap request.
 
 The first deployment publishes these configurations only after the inverter
 announces its instance; a configuration without them leaves the three entities

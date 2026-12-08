@@ -90,6 +90,23 @@ class DiscoveryTemplateTest(unittest.IsolatedAsyncioTestCase):
     def render(self, template, value_json):
         return Template(template, self.hass).async_render({'value_json': value_json})
 
+    def watchdog(self, stored, **entities):
+        """Render the watchdog branch: (values, bootstrap condition, publish)."""
+        for entity, state in entities.items():
+            self.hass.states.async_set(entity, state)
+        values = self.variables({'id': 'watchdog'}, stored)
+        branch = next(step['choose'][0] for step in load_rule(DISCOVERY_ID)['actions']
+                      if 'choose' in step)
+        enabled = Template(branch['conditions'][0]['value_template'], self.hass).async_render(
+            values, parse_result=False).strip() == 'True'
+        publish = None
+        if enabled:
+            data = branch['sequence'][0]['data']
+            publish = {'topic': Template(data['topic'], self.hass).async_render(
+                           values, parse_result=False).strip(),
+                       'payload': data['payload']}
+        return values, enabled, publish
+
     async def test_announced_instance_binds_every_entity(self):
         values = self.variables({'id': 'vebus_mode',
                                  'topic': 'victron/N/b827ebea1ece/vebus/301/Mode'})
@@ -157,6 +174,37 @@ class DiscoveryTemplateTest(unittest.IsolatedAsyncioTestCase):
         grid = self.payloads(values)[GRID_CONFIG]
         self.assertEqual(grid['state_topic'],
                          'victron/N/000000000000/vebus/305/Ac/ActiveIn/Connected')
+
+    async def test_watchdog_bootstraps_the_saved_portal_when_an_entity_is_unknown(self):
+        # A reboot can publish the MQTT birth before this automation subscribes,
+        # so no Mode arrives and the retained configs stay bound to a dead
+        # instance. The watchdog asks for one full tree read to recover them.
+        values, enabled, publish = self.watchdog(
+            'victron/R/b827ebea1ece/vebus/290/Ac/ActiveIn/Connected')
+        self.assertTrue(values['needs_bootstrap'])
+        self.assertTrue(enabled)
+        self.assertEqual(publish, {'topic': 'victron/R/b827ebea1ece/system/0/Serial',
+                                   'payload': '{}'})
+
+        # The same tick writes no bootstrap once every entity answers again.
+        _, enabled, publish = self.watchdog(
+            'victron/R/b827ebea1ece/vebus/290/Ac/ActiveIn/Connected',
+            **{'switch.victron_quattro': 'on',
+               'binary_sensor.victron_grid_connected': 'on',
+               'number.cerbo_gx_netz_max_strom': '60.0'})
+        self.assertFalse(enabled)
+        self.assertIsNone(publish)
+
+    async def test_watchdog_stays_silent_without_a_remembered_topic(self):
+        # Nothing was ever announced: there is no portal to read from, and no
+        # instance to republish, so the tick must leave MQTT untouched.
+        for stored in ('', 'unknown', 'unavailable'):
+            with self.subTest(stored=stored):
+                values, enabled, publish = self.watchdog(stored)
+                self.assertTrue(values['needs_bootstrap'])
+                self.assertFalse(enabled)
+                self.assertIsNone(publish)
+                self.assertEqual((values['portal'], values['instance']), ('', ''))
 
     async def test_unknown_topics_publish_nothing(self):
         for trigger, stored in (
