@@ -182,6 +182,14 @@ jobs:
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
           -m unittest discover -s tests -p test_office_cover_template.py -v
+      - name: Verify LG laundry minutes-left templates without hardware I/O
+        if: ${{ inputs.run-maintenance-runtime }}
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1
+          --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
+          --entrypoint python
+          ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
+          -m unittest discover -s tests -p test_lg_laundry_minutes_template.py -v
       - name: Execute maintenance scenarios in the deployed HA image
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-

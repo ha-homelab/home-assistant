@@ -1,0 +1,90 @@
+{# Shared logic for the LG laundry "minutes left" template sensors.
+   Imported by config/packages/lg_laundry_remaining_minutes.yaml:
+
+     {% from 'lg_laundry.jinja' import minutes, finish_at, cloud_minutes, cloud_age, stale, available, usable %}
+
+   The LG cloud value is the string "H:MM:SS" and reaches HA only every 300 s
+   (number.scan_interval), so everything here is a pure function of that string,
+   the time of its last update and the run state - no state is kept anywhere.
+
+   Note: a Jinja macro always renders *text*, so returning "True"/"False" is only
+   safe at the very top of a template (state/attribute/availability), where Home
+   Assistant parses it into a native type. Never use a macro call as a Jinja
+   boolean - "False" is a non-empty string and therefore truthy. Conditions
+   inside this module are built with {% set %} instead. #}
+
+{% set NOT_RUNNING = ['Standby', 'End', 'Paused', 'Error', 'Off', '-',
+                      'unknown', 'unavailable', 'none', ''] %}
+{% set MISSING = ['unknown', 'unavailable', 'none', ''] %}
+
+{# Is the cloud value usable at all? Top level only. #}
+{% macro available(remaining) -%}
+{{ states(remaining) not in MISSING }}
+{%- endmacro %}
+
+{# Usable value AND the machine is working - the condition for an ETA.
+   Top level only. #}
+{% macro usable(remaining, run_state) -%}
+{%- set has_value = states(remaining) not in MISSING -%}
+{%- set working = states(run_state) not in NOT_RUNNING -%}
+{{ has_value and working }}
+{%- endmacro %}
+
+{# "H:MM:SS" -> total minutes as text, or '' when the value is unusable.
+   Parsed here instead of using the integration's format_time(), which returns
+   "0:00:00" for an exact hour (minutes == 0 -> falsy branch). #}
+{% macro total_minutes(remaining) -%}
+{%- set raw = states(remaining) -%}
+{%- if raw not in MISSING -%}
+{%- set p = raw.split(':') -%}
+{%- if p | length == 3 -%}
+{{ (p[0] | int(0)) * 60 + (p[1] | int(0)) + (p[2] | int(0)) / 60 }}
+{%- endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{# Minutes left right now: cloud total minus time elapsed since the last cloud
+   update, but only while the machine runs; never below zero. #}
+{% macro minutes(remaining, run_state, now) -%}
+{%- set total = total_minutes(remaining) -%}
+{%- if total == '' -%}
+{{ none }}
+{%- else -%}
+{%- set working = states(run_state) not in NOT_RUNNING -%}
+{%- set age = (now() - states[remaining].last_updated).total_seconds() / 60 -%}
+{{ [total | float - (age if working else 0), 0] | max | round(0, 'ceil') | int }}
+{%- endif -%}
+{%- endmacro %}
+
+{# ETA as a timestamp: last cloud update plus the remaining cycle time. #}
+{% macro finish_at(remaining) -%}
+{%- set total = total_minutes(remaining) -%}
+{%- if total == '' -%}
+{{ none }}
+{%- else -%}
+{{ (states[remaining].last_updated + timedelta(minutes=total | float)).isoformat() }}
+{%- endif -%}
+{%- endmacro %}
+
+{# Whole minutes as reported by the cloud, for comparison/debugging. #}
+{% macro cloud_minutes(remaining) -%}
+{%- set total = total_minutes(remaining) -%}
+{{ (total | float) | round(0, 'floor') | int if total != '' else none }}
+{%- endmacro %}
+
+{# How old the cloud value is, in minutes. #}
+{% macro cloud_age(remaining, now) -%}
+{%- set has_value = states(remaining) not in MISSING -%}
+{{ ((now() - states[remaining].last_updated).total_seconds() / 60) | round(1)
+   if has_value else none }}
+{%- endmacro %}
+
+{# The cloud has been silent for longer than the cycle could possibly last:
+   whatever we show is a guess. Only a running machine can be stale - while the
+   machine idles the cloud keeps its last cycle's value and there is nothing to
+   warn about. Top level only. #}
+{% macro stale(remaining, run_state, now) -%}
+{%- set working = states(run_state) not in NOT_RUNNING -%}
+{%- set total = total_minutes(remaining) | float(0) -%}
+{{ working and ((now() - states[remaining].last_updated).total_seconds() / 60) > (total + 10) }}
+{%- endmacro %}
