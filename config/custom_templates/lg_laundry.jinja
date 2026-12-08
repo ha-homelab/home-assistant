@@ -80,8 +80,11 @@
 {%- endmacro %}
 
 {# The cloud has been silent for longer than the cycle could possibly last:
-   whatever we show is a guess. #}
-{% macro stale(remaining, now) -%}
+   whatever we show is a guess. Only a running machine can be stale - while the
+   machine idles the cloud keeps its last cycle's value and there is nothing to
+   warn about. Top level only. #}
+{% macro stale(remaining, run_state, now) -%}
+{%- set working = states(run_state) not in NOT_RUNNING -%}
 {%- set total = total_minutes(remaining) | float(0) -%}
-{{ ((now() - states[remaining].last_updated).total_seconds() / 60) > (total + 10) }}
+{{ working and ((now() - states[remaining].last_updated).total_seconds() / 60) > (total + 10) }}
 {%- endmacro %}

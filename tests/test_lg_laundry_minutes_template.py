@@ -11,14 +11,15 @@ matters:
   * an exact hour is not truncated (the integration's format_time() returns
     "0:00:00" for round hours - the macro parses the string itself),
   * the value clamps at 0 and stops being available when the cloud has nothing,
-  * the ETA and the cloud_minutes / cloud_age_min / stale attributes agree.
+  * the ETA and the cloud_minutes / cloud_age_min / stale attributes agree,
+  * stale is only ever true for a running machine with a silent cloud.
 
 `now()` is passed into the macro explicitly, so elapsed time is controlled
 without touching Home Assistant internals.
 """
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 import os
+from pathlib import Path
 import tempfile
 import unittest
 
@@ -27,6 +28,10 @@ try:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.template import Template, async_load_custom_templates
 except ImportError:
+    # CI runs this file inside the pinned Home Assistant image; a skip there
+    # would silently drop the only coverage of the template logic.
+    if os.environ.get("REQUIRE_HA_RUNTIME") == "1":
+        raise
     HA_AVAILABLE = False
 else:
     HA_AVAILABLE = True
@@ -104,6 +109,17 @@ class LgLaundryMinutesTemplateTest(unittest.IsolatedAsyncioTestCase):
 
         self.hass.states.async_set("sensor.washer_run_state", "Standby", {})
         self.assertFalse(self.render("lg_washer_finish_at", "availability", 4))
+
+    async def test_stale_is_only_reported_while_running(self):
+        self.set_laundry("Standby", "0:27:00")
+        self.assertFalse(self.render("lg_washer_minutes_left", "stale", 120))
+
+        self.set_laundry("Washing", "0:27:00")
+        self.assertFalse(self.render("lg_washer_minutes_left", "stale", 30))
+        self.assertTrue(self.render("lg_washer_minutes_left", "stale", 120))
+
+        self.hass.states.async_set("sensor.washer_run_state", "Standby", {})
+        self.assertFalse(self.render("lg_washer_minutes_left", "stale", 120))
 
     async def test_dryer_uses_the_same_logic(self):
         self.set_laundry("Drying", "1:15:00")

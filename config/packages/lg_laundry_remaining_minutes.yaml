@@ -43,7 +43,7 @@ template:
           run_state: "{{ states('sensor.washer_run_state') }}"
           stale: >-
             {% from 'lg_laundry.jinja' import stale %}
-            {{ stale('sensor.washer_remaining_time', now) }}
+            {{ stale('sensor.washer_remaining_time', 'sensor.washer_run_state', now) }}
 
       - name: Washer finish at
         unique_id: lg_washer_finish_at
@@ -80,7 +80,7 @@ template:
           run_state: "{{ states('sensor.dryer_run_state') }}"
           stale: >-
             {% from 'lg_laundry.jinja' import stale %}
-            {{ stale('sensor.dryer_remaining_time', now) }}
+            {{ stale('sensor.dryer_remaining_time', 'sensor.dryer_run_state', now) }}
 
       - name: Dryer finish at
         unique_id: lg_dryer_finish_at
