@@ -38,6 +38,13 @@ automation:
       - platform: homeassistant
         event: start
         id: start
+      # Watchdog: a restart can publish the MQTT birth before this automation
+      # subscribes, and the inverter republishes Mode only on change or on a
+      # full-tree request. Re-check so a missed bootstrap cannot leave the
+      # entities bound to a previous instance.
+      - platform: time_pattern
+        minutes: /5
+        id: watchdog
     actions:
       - variables:
           source: >-
@@ -50,6 +57,25 @@ automation:
           portal: >-
             {{ source.split('/')[2] if source.split('/') | length > 4
                and source.split('/')[3] == 'vebus' else '' }}
+          # Only the watchdog recovers a dead binding; it asks the inverter for
+          # one full-tree read through the portal in the last announced topic.
+          needs_bootstrap: >-
+            {{ trigger.id == 'watchdog' and (
+                 states('switch.victron_quattro') in ['unknown', 'unavailable']
+                 or states('binary_sensor.victron_grid_connected') in ['unknown', 'unavailable']
+                 or states('number.cerbo_gx_netz_max_strom') in ['unknown', 'unavailable']) }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ needs_bootstrap | bool
+                     and states('input_text.victron_vebus_grid_topic').split('/') | length > 2 }}
+            sequence:
+              - service: mqtt.publish
+                data:
+                  topic: >-
+                    victron/R/{{ states('input_text.victron_vebus_grid_topic').split('/')[2] }}/system/0/Serial
+                  payload: '{}'
       - condition: template
         value_template: "{{ instance != '' and portal != '' }}"
       - variables:
