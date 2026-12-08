@@ -400,13 +400,6 @@ sensor:
       \ == 10 %}\n  Assisting\n{% elif value_json.value == 252 %}\n  External control\n{% elif value_json.value\
       \ == 256 %}\n  Discharging\n{% elif value_json.value == 257 %}\n  Sustain\n{% else %}\n  Error - No Data\n\
       {% endif %}\n"
-  - name: Solar Charger State
-    unique_id: solar_charger_state
-    state_topic: victron/N/000000000000/solarcharger/289/State
-    value_template: "{% if value_json.value == 0 %}\n  Off\n{% elif value_json.value == 2 %}\n  Fault\n{% elif value_json.value\
-      \ == 3 %}\n  Bulk\n{% elif value_json.value == 4 %}\n  Absorption\n{% elif value_json.value == 5 %}\n  Float\n\
-      {% elif value_json.value == 6 %}\n  Storage\n{% elif value_json.value == 7 %}\n  Equalize\n{% else %}\n  Error\
-      \ - No Data\n{% endif %}\n"
   - name: Battery Remaining
     unique_id: battery_remaining
     icon: mdi:timer-sand
