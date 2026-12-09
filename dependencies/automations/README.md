@@ -18,11 +18,13 @@ Switch01–03 do not inherit those automation roles.
 
 Water rules 101/102/128/129 now control the first KMC's
 `switch.pump_power_enable`. Both power protections stay enabled and use
-`sensor.kmc_water_and_laundry_power` above 700 W for 3 and 5 minutes respectively.
-The owner selected this uncalibrated total for all three KMC outputs; it is not
-pump-only consumption. Water-level guards, delays, valve requests and
-notification actions are unchanged. The former Zigbee pump relay can be reused
-without carrying these control references with it.
+`sensor.kmc_water_and_laundry_power` above 700 W. Rule 102 now allows two
+continuous minutes while pump power is on and works without the tank-level
+sensor. Rule 101 retains its three-minute low-level backup. Both request the
+shared guarded Flo fallback before sending optional notifications. The owner
+selected the total for all three KMC outputs; it is not pump-only consumption.
+See the root water-pump guide for low-pressure protection and valve safety
+checks. The former Zigbee pump relay is not used by these rules.
 
 The bundled automation library for **ha-homelab**, running on the `h7` Home Assistant container in k3s. It contains **98 active automations** from the original 130-rule import, with readable English names, stable identities, descriptions, explicit execution modes, and five stored traces per automation.
 
@@ -107,10 +109,11 @@ also requests the entire Venus item tree; repeating it can build up subscriber
 queues and delay MQTT keepalive responses. Suppression retains the streaming
 lease and exact Serial response without the periodic tree replay.
 
-The rule also reads `vebus/290/Ac/ActiveIn/Connected` and
-`system/0/Dc/Battery/Voltage` explicitly. These two Home Assistant inputs expire
-after 90 seconds and must receive real observations even when values stay
-constant. The enabled MQTT birth message, `homeassistant/status = online`,
+The rule also reads `system/0/Dc/Battery/Voltage` explicitly. That Home Assistant
+input expires after 90 seconds and must receive real observations even when its
+value stays constant. The grid input expires the same way, but the root
+configuration's `victron_vebus_discovery` package reads it at the VE.Bus instance
+the inverter announces, so this rule carries no device instance. The enabled MQTT birth message, `homeassistant/status = online`,
 requests one complete tree when HA reconnects, bootstrapping the other sensors.
 A two-run queue lets this connection event wait for an in-flight heartbeat;
 overlapping periodic ticks are skipped to reserve that queue slot.
@@ -140,12 +143,13 @@ Validation rejects duplicate YAML keys, duplicate identities, missing files, cha
 
 ## Water pump level thresholds
 
-The water-level rules stop `switch.pump_switch` and turn on
+The water-level rules stop `switch.pump_power_enable` and turn on
 `switch.shutoff_valve` below **26 cm**, then start the pump and turn off the valve
 above **27 cm**. At exactly 26 or 27 cm, and between those values, neither
 threshold fires. This retains a 1 cm gap to avoid repeated switching.
-The existing lower-reading guard (`above: 1`), pump-state conditions, high-power
-protections and notification routing are preserved. Notification text uses the
+The existing lower-reading guard (`above: 1`) and pump-state conditions remain.
+Pump startup also yields to active Flo fallback or pressure below 20 psi.
+Notification text uses the
 new thresholds. The historical automation entity IDs containing `18` and `19`
 remain stable; their names do not define the active thresholds.
 
@@ -172,8 +176,9 @@ Deploying these files does not require restarting the Home Assistant pod. Config
 
 ## Editing rules
 
-Bath2 now uses the ESPHome relay `switch.bath2`. Its motion rules, scheduled
-shutdowns, and state notifications target that relay with switch services.
+Bath 2 uses `light.bath_2`, backed by the enabled but hidden ESPHome relay
+`switch.bath_2`. Motion rules and scheduled shutdowns use light services.
+Both entities are excluded from rule 112 screen notifications.
 The original Tuya light remains available as `light.bath2_old` for explicit
 manual use. Motion timing, the bathroom manual override, and automation
 identities are unchanged.
@@ -230,15 +235,17 @@ instance.
 
 ## Bounded water-valve recovery
 
-Rules 101/102/128/129 send their explicit Flo valve request to the root
+Level rules 128/129 send their explicit Flo valve request to the root
 `script.water_valve_after_pump` helper using `script.turn_on`. The pump automation
 therefore remains available for new level crossings while Flo is offline. A
 request waits at most five minutes for Flo, rechecks its original water range and
 pump state, and makes at most one valve service call. A newer request supersedes
 an older one; completed requests never undo subsequent manual or safety closures.
 The helper sends no pump commands and adds no periodic state enforcement. Deploy
-the root helper before reloading these callers. High-power cutoffs, ten-second
-delays, notifications and stable identities remain unchanged.
+the root helper before reloading these callers. The independent high-power
+protections (101/102) instead use `script.water_flo_failover`, which stops the
+pump and checks Flo alerts without requiring a tank-level reading. Rule 102
+uses the two-minute cutoff described above; all registry identities remain stable.
 
 ## Independent device recovery
 
@@ -311,7 +318,7 @@ is retired. Rule 085 drops only the 450 W heater candidate; rule 098 drops only
 its obsolete heater-off condition. All other load controls are preserved.
 The new bathroom outlet is deliberately absent from these energy rules.
 
-Mishka guard and Kitchen guard use the canonical ESPHome entities
+Room guard and Kitchen guard use the canonical ESPHome entities
 `switch.mishka_guard` and `switch.kitchen_guard`. Rules 024, 025, 076, and 112
 replace the old Laser target; rules 027 and 078 replace Kitchen guard 1.
 The existing schedules, overrides, action order, and delays are retained.
@@ -360,20 +367,20 @@ shared-rule behavior are unchanged.
 ## Dining Media guard
 
 `switch.dining_media_guard` restores the former Dining guard 2 media/printer
-power role. Rule 108 turns it on before the unchanged fireplace and Living guard
-actions. Its action uses `continue_on_error`, so a failed media outlet does not
-block the existing devices; failures from those later devices cannot block the
-media outlet. Both RF dining motion triggers and `input_boolean.living_room_sticky`
-remain unchanged. The separate `switch.dining_guard` still powers only the curtains.
+power role. The root HA package `dining_media_guard_evening.yaml` owns its
+occupancy behavior together with `switch.living_tv_guard`. Living presence or
+Lobby/either Dining RF motion sensor restores eligible outlets. All four sensors
+must remain off for ten minutes before shutdown. Only the TV outlet additionally
+requires the native LG entity to report `off`; offline sensors never prove vacancy.
 
-The historical evening-off rule 107 remains retired. The root HA package
-`dining_media_guard_evening.yaml` now provides a separate media-only replacement,
-using the owner-selected `switch.living_lamp`: off for 15 minutes, still off, sun
-below -2 degrees, and `input_boolean.living_room_sticky` off. It turns off only
-`switch.dining_media_guard`, with no fireplace dependency. Dining Arc lamp and
-the Matter Bedroom Lamp (formerly `light.arc_lamp_m`) are distinct devices and
-do not trigger this rule. The
-existing fireplace and Living guard behavior remains unchanged.
+Living Sticky blocks automatic commands to both outlets. Dining Sticky additionally
+blocks Dining Media guard; a blocked media outlet does not prevent an eligible TV
+outlet command. Overrides must explicitly be `off` and are rechecked before each
+command. Media power no longer depends on sunset or Living lamp. Rule 108 retains
+only the fireplace and Living guard actions and their current Sticky conditions;
+rule 107 stays retired. The separate `switch.dining_guard` still powers only the
+curtains. See [media power control](../../docs/dining-media-guard.md) for recovery,
+manual control and runtime verification.
 
 ## Air purifier living
 

@@ -6,7 +6,8 @@
   "default_branch": "main",
   "version_file": "pyproject.toml",
   "validation_workflows": [
-    "ci.yml"
+    "ci.yml",
+    "codeql.yml"
   ],
   "artifact_pattern": "release-assets*",
   "local_checks": [
@@ -19,12 +20,14 @@
   "notes": [
     "Only the existing portable notification_frame_cache library is packaged. The household configuration, endpoint-bearing helpers, credentials, runtime cache and child automation/script libraries are outside the distribution inventory.",
     "Both existing configuration and pinned HA runtime validation jobs remain required, including the existing configuration-overlay build. No deploy, stage, promote, live camera or device operation is part of release publication.",
-    "The optional maintainer auto-approval is metadata-only after successful Quality gate completion and matching current PR head; it remains separate from callable validation permissions."
+    "The optional maintainer auto-approval is metadata-only after successful Quality gate completion and matching current PR head; it remains separate from callable validation permissions.",
+    "Documentation-only routing preserves full validation for semantic package readme metadata: docs/notification-frame-cache.md. Ordinary archive copies remain documentation-scoped.",
+    "The configured release-note file remains a full-validation input so its current release section, upgrade notes and security notes are checked."
   ],
   "versioning": {
     "schema": 1,
     "promotion": "promote-bytes",
-    "toolkit_revision": "5e413f80a4353d328b4529eae57992ac3987e2dd",
+    "toolkit_revision": "9f82dae6eac27db5bd57e864a72010131a28107a",
     "files": [
       {
         "path": "pyproject.toml",
@@ -53,6 +56,20 @@
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "5e413f80a4353d328b4529eae57992ac3987e2dd"
+    "toolkit_ref": "2b33153fc4af480e0235da2f1e1a5c6f6568083f"
+  },
+  "change_scope": {
+    "documentation_paths": [
+      "GOVERNANCE.md",
+      "ROADMAP.md"
+    ],
+    "required_paths": [
+      "CHANGELOG.md",
+      "docs/notification-frame-cache.md"
+    ],
+    "always_validate_workflows": [
+      "codeql.yml",
+      "ci.yml"
+    ]
   }
 }

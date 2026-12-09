@@ -43,6 +43,12 @@ without credentials, message contents or runtime state attributes.
 - Nine-player shutdown uses one loop and continues after an individual failure.
   Household shutdown continues from lights to switches and host shutdown after
   independent service failures. Targets and order are preserved.
+- Household shutdown also includes the current Dining wall light, Dining Arc lamp
+  and Dining lamp controls. Keeping the unavailable legacy wall-light target does
+  not cover its replacement: all three current entities are explicit targets.
+  An inventory regression checks these controls and the retained Bedroom/Living
+  lamps, while excluding repurposed water and Laundry outlets. This check parses
+  configuration only and does not switch physical devices.
 - Repeated porch fades, Cree reset cycles and mailbox flashes use loops with the
   exact original command order and delays, verified against the original sequence.
 - Kodi supplied IDs no longer contain a literal inline comment. Selected-channel
@@ -53,6 +59,31 @@ The existing [motion timeout recovery blueprint](motion-light-recovery.md) remai
 in use for 14 shutdown rules. Broader automation modes, power thresholds, household
 schedules and device assignments are preserved. Power-control and safety routines
 were not combined into a generic blueprint: their guards and ordering differ.
+
+## Optional spoken copies
+
+`script.notify` accepts `also_devices: false` to suppress an optional spoken
+copy to phones and speakers. Omitting the field keeps the existing device-copy
+default. The flag is forwarded once, alongside the Chrome copy; desktop and
+browser delivery do not depend on it. Installation-specific device routing in
+`script.notify_optional` must honor this flag. The shared default router has no
+device speech transport, so passing the flag alone does not enable speech.
+
+The two Solar production-threshold automations pass `also_devices: false`.
+Their thresholds, five-minute delays, guards and power-control actions remain
+unchanged. Other callers retain their existing notification behavior.
+
+```yaml
+action: script.notify
+data:
+  message: Solar production changed
+  also_devices: false
+```
+
+For an installation that overrides the notification scripts or these Solar
+automations, carry the same changes into its reviewed override files before a
+later deployment. Updating only the public source cannot replace private
+whole-file overrides. Reload the updated script before its caller automations.
 
 ## Source and runtime consistency
 

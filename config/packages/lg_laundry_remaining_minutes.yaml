@@ -1,0 +1,95 @@
+# LG laundry (ThinQ2, via smartthinq_sensors) - reliable "minutes left", read-only.
+#
+# Why this exists:
+#   * the integration polls the LG cloud every 300 s (number.scan_interval), so the
+#     raw sensor only changes once per 5 minutes and jumps by 5-8 minutes;
+#   * the raw value is the string "H:MM:SS", so recorder keeps no long-term
+#     statistics for it;
+#   * sensor.washer_countdown_time / sensor.dryer_countdown_time are reservation
+#     ("delay start") time, NOT the remaining cycle time - ignore them.
+#
+# All four sensors are thin wrappers over config/custom_templates/lg_laundry.jinja,
+# which parses the cloud value and lets it tick down locally between polls.
+# default_entity_id pins the entity_id, so a rename of `name:` cannot silently
+# create new entities (and break dashboards/automations) after a restart.
+#
+# Entities (read-only):
+#   sensor.washer_minutes_left / sensor.dryer_minutes_left   integer minutes
+#   sensor.washer_finish_at    / sensor.dryer_finish_at      timestamp ETA
+# Attributes: cloud_minutes, cloud_age_min, run_state, stale
+
+template:
+  - sensor:
+      - name: Washer minutes left
+        unique_id: lg_washer_minutes_left
+        default_entity_id: sensor.washer_minutes_left
+        icon: mdi:timer-sand
+        unit_of_measurement: min
+        device_class: duration
+        state_class: measurement
+        availability: >-
+          {% from 'lg_laundry.jinja' import available %}
+          {{ available('sensor.washer_remaining_time') }}
+        state: >-
+          {% from 'lg_laundry.jinja' import minutes %}
+          {{ minutes('sensor.washer_remaining_time', 'sensor.washer_run_state', now) }}
+        attributes:
+          cloud_minutes: >-
+            {% from 'lg_laundry.jinja' import cloud_minutes %}
+            {{ cloud_minutes('sensor.washer_remaining_time') }}
+          cloud_age_min: >-
+            {% from 'lg_laundry.jinja' import cloud_age %}
+            {{ cloud_age('sensor.washer_remaining_time', now) }}
+          run_state: "{{ states('sensor.washer_run_state') }}"
+          stale: >-
+            {% from 'lg_laundry.jinja' import stale %}
+            {{ stale('sensor.washer_remaining_time', 'sensor.washer_run_state', now) }}
+
+      - name: Washer finish at
+        unique_id: lg_washer_finish_at
+        default_entity_id: sensor.washer_finish_at
+        icon: mdi:clock-end
+        device_class: timestamp
+        availability: >-
+          {% from 'lg_laundry.jinja' import usable %}
+          {{ usable('sensor.washer_remaining_time', 'sensor.washer_run_state') }}
+        state: >-
+          {% from 'lg_laundry.jinja' import finish_at %}
+          {{ finish_at('sensor.washer_remaining_time') }}
+
+      - name: Dryer minutes left
+        unique_id: lg_dryer_minutes_left
+        default_entity_id: sensor.dryer_minutes_left
+        icon: mdi:timer-sand
+        unit_of_measurement: min
+        device_class: duration
+        state_class: measurement
+        availability: >-
+          {% from 'lg_laundry.jinja' import available %}
+          {{ available('sensor.dryer_remaining_time') }}
+        state: >-
+          {% from 'lg_laundry.jinja' import minutes %}
+          {{ minutes('sensor.dryer_remaining_time', 'sensor.dryer_run_state', now) }}
+        attributes:
+          cloud_minutes: >-
+            {% from 'lg_laundry.jinja' import cloud_minutes %}
+            {{ cloud_minutes('sensor.dryer_remaining_time') }}
+          cloud_age_min: >-
+            {% from 'lg_laundry.jinja' import cloud_age %}
+            {{ cloud_age('sensor.dryer_remaining_time', now) }}
+          run_state: "{{ states('sensor.dryer_run_state') }}"
+          stale: >-
+            {% from 'lg_laundry.jinja' import stale %}
+            {{ stale('sensor.dryer_remaining_time', 'sensor.dryer_run_state', now) }}
+
+      - name: Dryer finish at
+        unique_id: lg_dryer_finish_at
+        default_entity_id: sensor.dryer_finish_at
+        icon: mdi:clock-end
+        device_class: timestamp
+        availability: >-
+          {% from 'lg_laundry.jinja' import usable %}
+          {{ usable('sensor.dryer_remaining_time', 'sensor.dryer_run_state') }}
+        state: >-
+          {% from 'lg_laundry.jinja' import finish_at %}
+          {{ finish_at('sensor.dryer_remaining_time') }}

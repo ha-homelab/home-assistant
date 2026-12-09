@@ -1,36 +1,123 @@
-# HA runs in OCI. Emit the broadcast on the home LAN through a restricted SSH key.
-shell_command:
-  living_room_tv_wake: >-
-    /usr/bin/ssh -T -i /config/.ssh/living_room_tv_wol
-    -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
-    -o UserKnownHostsFile=/config/.ssh/living_room_tv_wol_known_hosts
-    -o HostKeyAlias=living-room-tv-wol
-    -o ConnectTimeout=5 -o ConnectionAttempts=1
-    -o ServerAliveInterval=5 -o ServerAliveCountMax=1
-    alvit@syn wake-living-room-tv
+# HA runs outside the home broadcast domain. RF ESPHome sends WOL locally.
+timer:
+  living_room_tv_wake_grace:
+    name: Living room TV wake grace
+    duration: "00:02:00"
+    restore: false
+
+script:
+  living_room_tv_restore_power:
+    alias: Living room TV - request outlet power
+    description: Request power independently so an offline or stalled outlet
+      cannot prevent the caller from checking its bounded confirmation deadline.
+    mode: single
+    max_exceeded: silent
+    sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.living_tv_guard
+        continue_on_error: true
+
+  living_room_tv_send_wake_packet:
+    alias: Living room TV - send local wake packet
+    description: Send WOL through RF ESPHome without making the caller depend on
+      the node's optional action being registered or available.
+    mode: single
+    max_exceeded: silent
+    sequence:
+      - action: esphome.rf_wake_living_tv
+        continue_on_error: true
 
 automation:
   - id: living_room_tv_wake_on_lan
     alias: Living room TV - wake over Ethernet
-    description: Turn-on requests wake the wired LG through the home LAN relay.
+    description: Restore and confirm the TV outlet for an explicit wake request,
+      then use local ESPHome WOL with Harmony PowerOn as a fallback.
     mode: single
     max_exceeded: silent
     triggers:
       - trigger: webostv.turn_on
         entity_id: media_player.living_room_tv_77
     actions:
-      - action: shell_command.living_room_tv_wake
-        response_variable: wake_result
-      - if: "{{ wake_result.returncode != 0 }}"
-        then:
-          - stop: The home LAN Wake-on-LAN relay failed; inspect the shell command response.
-            error: true
-      - wait_template: >-
+      - condition: template
+        value_template: >-
           {{ states('media_player.living_room_tv_77') not in
-             ['off', 'unavailable', 'unknown'] }}
-        timeout: "00:00:45"
-        continue_on_timeout: true
-      - if: "{{ not wait.completed }}"
+             ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+      - if: >-
+          {{ states('switch.living_tv_guard') not in ['on', 'off'] }}
         then:
-          - stop: The LG TV did not confirm power-on within 45 seconds.
+          - stop: The LG TV outlet is unavailable; power cannot be confirmed.
+            error: true
+      # This is an explicit user request, not motion control. Do not change or
+      # consult lighting Sticky overrides. Single mode prevents duplicate holds.
+      - action: timer.start
+        target:
+          entity_id: timer.living_room_tv_wake_grace
+        data:
+          duration: "00:02:00"
+      - if: "{{ is_state('switch.living_tv_guard', 'off') }}"
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.living_room_tv_restore_power
+          - wait_template: "{{ is_state('switch.living_tv_guard', 'on') }}"
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          - if: "{{ not is_state('switch.living_tv_guard', 'on') }}"
+            then:
+              - stop: The LG TV outlet did not confirm power-on.
+                error: true
+          # Cold power needs time for the TV's receiver/network to start. A TV
+          # that boots directly into an on state can finish this wait early.
+          - wait_template: >-
+              {{ states('media_player.living_room_tv_77') in
+                 ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+            timeout: "00:00:30"
+            continue_on_timeout: true
+      - if: "{{ not is_state('switch.living_tv_guard', 'on') }}"
+        then:
+          - stop: The LG TV outlet lost power during startup.
+            error: true
+      - if: >-
+          {{ states('media_player.living_room_tv_77') in
+             ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+        then:
+          - stop: The LG TV confirmed power-on during startup.
+      # Start independently: ServiceNotFound is not suppressed by continue_on_error.
+      # A missing ESPHome action must not abort the parent's Harmony fallback.
+      - action: script.turn_on
+        target:
+          entity_id: script.living_room_tv_send_wake_packet
+      - wait_template: >-
+          {{ states('media_player.living_room_tv_77') in
+             ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+        timeout: "00:00:10"
+        continue_on_timeout: true
+      # A discrete PowerOn is safe if the TV wakes just before this call.
+      # Never use PowerToggle, remote.turn_on or an activity change here.
+      - if: >-
+          {{ states('media_player.living_room_tv_77') not in
+             ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+        then:
+          - if: "{{ not is_state('switch.living_tv_guard', 'on') }}"
+            then:
+              - stop: The LG TV outlet lost power before Harmony fallback.
+                error: true
+          - action: remote.send_command
+            target:
+              entity_id: remote.harmonyhub
+            data:
+              device: LG TV
+              command: PowerOn
+          - wait_template: >-
+              {{ states('media_player.living_room_tv_77') in
+                 ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+            timeout: "00:00:45"
+            continue_on_timeout: true
+      - if: >-
+          {{ not is_state('switch.living_tv_guard', 'on') or
+             states('media_player.living_room_tv_77') not in
+             ['on', 'playing', 'paused', 'idle', 'buffering'] }}
+        then:
+          - stop: The LG TV did not confirm power-on after Wake-on-LAN and Harmony PowerOn.
             error: true

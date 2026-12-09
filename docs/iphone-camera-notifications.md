@@ -1,5 +1,9 @@
 # Vitaly iPhone Air notifications
 
+The optional [Cisco motion snapshot branch](cisco-motion-notifications.md) can
+follow these approved mobile events without waiting for camera or handset work
+in the mobile notification path. It has a separate private destination list.
+
 `script.notify_optional` sends one Companion copy of each eligible Chrome delivery to
 `notify.mobile_app_als_iphone_89310`. The service retains the phone's original app
 registration name; the verified device/config entry is **Vitaly iPhone Air**.
@@ -44,7 +48,7 @@ The delivery policy is centralized in this helper:
   stays in Chrome, but is excluded from phone mirroring to prevent duplicates.
   Other eligible Chrome messages retain their phone copy.
 
-`notify.alair` is an unrelated Kodi destination. Maria's phones are unchanged.
+`notify.household_air` is an unrelated Kodi destination. Maria's phones are unchanged.
 Existing motion filters, quiet periods, cooldowns and optional-provider error
 handling still apply. Browser-specific action buttons and TV icons are not sent
 to iOS. A failed phone delivery cannot stop the household action that follows it.
@@ -79,7 +83,7 @@ The five existing outdoor notification cameras use the built-in **MJPEG IP Camer
   the native HA backup, not checked into Git as `.storage` files.
 
 The matching go2rtc configuration is documented in
-[the Kerberos Secret template](https://github.com/4alvit/k3s-self-healing/blob/main/docs/templates/kerberos-secrets.example.yaml).
+the deployment operator's Secret template.
 MJPEG encoding runs on Oracle h7 at 640 pixels wide, approximately one frame per
 second and one encoder/filter thread. All five encoders start on demand. Front/Backdoor
 reuse their existing local producers; Garage/Porch read their Oracle relays;
@@ -113,7 +117,7 @@ MJPEG response for iOS; single-frame conversion also proved intermittent. The
 dedicated notification streams preserve dashboard/snapshot quality and avoid
 starting a conversion for every notification video frame. The relays use buffered
 RTSP input, as documented in
-[the infrastructure configuration](https://github.com/4alvit/k3s-self-healing/blob/main/docs/templates/kerberos-secrets.example.yaml).
+the separately maintained deployment configuration.
 Porch has also shown upstream camera connection timeouts and packet loss. Its
 notification video can time out while the source is unavailable; this is separate
 from successful delivery of the phone notification.

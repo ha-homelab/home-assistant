@@ -6,13 +6,16 @@ The YAML object key is the stable script identifier. Display names and file loca
 
 Chrome callers now use modern HTML5 delivery to the registered `notify.chrome`
 entity. The owner retired the old iPhone and Pushbullet destinations; their active
-calls are removed. `tv_pic2` uses the confirmed LG notifier and supported camera
-icon field. The original service-snapshot notes below describe the import, not
+calls are removed. Native LG popup calls are now retained as comments; `tv_pic2`
+preserves its filtered browser copy while OTTplay handles TV notifications. The original service-snapshot notes below describe the import, not
 current delivery status.
 
 ## Scope
 
-The source folder contains 54 scripts; the live instance also has scripts from other configuration sources. This repository does not replace those other sources.
+The initial import contains 54 script identities. There are now 50 active
+folder scripts; four retired identities remain in the registry and immutable
+source baseline for history. The live instance also has scripts from other
+configuration sources. This repository does not replace those other sources.
 
 ## `backdoormotion`
 
@@ -69,15 +72,16 @@ Stream the garage camera to the Chromecast; the legacy script key still contains
 - Source file: `scripts/cast.yaml`
 - Review note: The public script key is retained for callers; the actual source is camera.garage_camera.
 
-## `flash`
+## `flash` (retired)
 
-**Arc lamp: run ten-second flash**
+**Arc lamp: former ten-second flash**
 
-Turn the arc lamp on, wait ten seconds, then send its existing turn-off command with a short flash.
-
-- Entity: `script.flash`
-- File: [config/lighting/flash_arc_lamp.yaml](../config/lighting/flash_arc_lamp.yaml)
-- Source file: `scripts/flash.yaml`
+The legacy `script.flash` was retired on 2026-09-25 because its arc-lamp
+target was retired. It is absent from the deployable `config/` tree. The
+original identity and source remain in
+[`script-registry.json`](../contracts/script-registry.json) and
+[`source-baseline.json`](../contracts/source-baseline.json); the retirement
+reason is recorded in [`reviewed-runtime.json`](../contracts/reviewed-runtime.json).
 
 ## `frontmotion`
 
@@ -459,12 +463,12 @@ Open the h7-hosted front-camera snapshot URL with the webOS launcher.
 
 **Living room TV: notify with front-camera snapshot**
 
-Send the existing front-camera notification and attachment data to the living room TV.
+Retain the existing filtered browser copy; OTTplay handles TV notifications.
 
 - Entity: `script.tv_pic2`
 - File: [config/television/notify_front_snapshot.yaml](../config/television/notify_front_snapshot.yaml)
 - Source file: `scripts/receiver_turn_on.yaml`
-- Review note: The existing h2 attachment URL and local image paths are retained; changing the notification format needs TV verification.
+- Review note: The retired native LG action remains commented for reference. The browser copy retains the existing notification filters.
 - Not registered in the source service snapshot: `notify.living_room_tv`. Keep the script until the owner reviews its callers and device integration.
 
 ## `tv_pic3`
