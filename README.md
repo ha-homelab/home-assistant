@@ -1,11 +1,19 @@
 # Home Assistant · ha-homelab
 
+[**Visual guide: process, boundaries and evidence**](docs/process-and-evidence.md)
+
+![Process overview; detailed steps and verification limits are in the visual guide.](docs/diagrams/configuration-flow.svg)
+
+[![Fuzzing: RC only](https://img.shields.io/badge/fuzzing-RC_only-blue)](docs/fuzzing.md)
+
 ## Core update approvals
 
 The [Core updates package and dashboard](docs/core-updates.md) show stable Home
 Assistant releases and offer explicit version-specific approval. The independent
-k3s worker takes a verified backup, checks the target configuration and performs
-the update. HACS maintenance waits while Core updating or recovery is active.
+k3s worker follows the selected backup policy, checks the target configuration and
+performs the update. This installation relies on independently scheduled backups;
+it does not create a fresh archive for every update. HACS maintenance waits while
+Core updating or recovery is active.
 Credentials stay in private HA secrets; no token is sent to the dashboard.
 
 
@@ -41,6 +49,8 @@ See [public source and deployment boundaries](docs/public-source.md).
 - `dependencies/scripts/`: 50 active scripts with stable object keys, English descriptions and documented inputs.
 - `tools/`: strict YAML validation, reproducible assembly and validation inside the installed container.
 - `docs/`: deployment, rollback, architecture and validation evidence.
+
+Docs index: [docs/README.md](docs/README.md).
 - `archive/`: previously shadowed configuration, kept outside HA include paths.
 - `secrets.yaml.example`: names of required local secrets, with placeholders only.
 
@@ -54,6 +64,22 @@ location inventories stay in the private h3 configuration and HA registries.
 
 [Lovelace input contrast](docs/lovelace-input-contrast.md) explains the dark theme's
 base palette, the white-on-white form regression, and browser verification.
+
+[Phones, Media and Cerbo GX](docs/phones-and-cerbo-dashboards.md) separates endpoint
+controls from playback, keeps offline phones visible, and exposes the complete
+Victron device inventory without duplicating old sidebar panels.
+
+[Radio and speaker console](docs/radio-console.md) selects a station or audio URL
+and one or more outputs, with native phone routing, capacity checks and visible
+per-speaker results.
+
+[LG remote volume safety](docs/lg-remote-volume-safety.md) explains the runaway
+hold-button defect and the reviewed single-step card replacement.
+
+[Vacuum maps](docs/vacuum-maps.md) adds a private, interactive Roborock view with
+room and zone selection, navigation, cleaning settings, and maintenance status.
+The reusable generator keeps house maps out of source control and documents
+the different mapping limits of the Roomba models.
 
 [RF Airbridge](docs/rf-airbridge.md) adds an exact-code MQTT counter example and
 an explicit, validated RF transmit script while retaining the existing motion
@@ -82,12 +108,22 @@ rechecks current motion and manual overrides before each command.
 [Living room presence](docs/living-room-presence.md) keeps Living lamp on during
 the overnight curtain schedule and for 20 minutes after confirmed absence.
 
+[Roomba controls, maps and local telemetry](docs/roomba-experience.md) provide a
+native fleet dashboard and a passive companion for existing iRobot connections,
+with model-specific map limits and explicit position provenance for future 3D
+integration.
+
 The [water pump rules](docs/water-pump-levels.md) use 26/27 cm operating thresholds
 with a 1 cm gap and retain the existing pump protections.
 
 The [automation and script audit](docs/runtime-resilience.md) documents shared optional
 notification handling, MQTT escaping/queues, confirmed entity fixes and remaining
 device dependencies.
+
+[Local Samsung appliances](docs/local-samsung-appliances.md) documents the LocalThings
+installation, its current limits, and setting or scheduling the range clock.
+[RuView OTT notifications](docs/ruview-ott-notifications.md) records the temporary
+banner exclusion and how to restore its preserved rules without changing sensing.
 
 [Cooktop notifications](docs/cooktop-notifications.md) use the official SmartThings
 aggregate cooktop state to notify Chrome and Vitaly iPhone Air, with the household
@@ -114,6 +150,11 @@ obtaining a fresh playback session from a private gateway. Google account
 linking is a separate setup step; installing the package alone does not enable
 Google microphone commands.
 
+[Matter voice exposure](docs/matter-voice-exposure.md) documents the additive
+household control manifest, stable Porch names, existing-fabric preservation,
+and separate Alexa/Google Home acceptance checks. Its publisher defaults to a
+read-only preview and never resets or re-pairs the bridge.
+
 [Homeway voice](docs/homeway-voice.md) documents the verified Sage Russian
 assistant, private audio URL, and the Echo Dot / LineageOS Echo Show 5
 commissioning and recovery steps, including wake-word language limitations.
@@ -123,11 +164,14 @@ commands and the Music Assistant player, with audio served inside the home LAN.
 
 Home Assistant loads automation lists with `!include_dir_merge_list` and scripts with `!include_dir_merge_named`. The folder libraries are edited in Git. Their stable IDs keep the UI names and dashboard references independent of file names. The existing `automations.yaml` and `scripts.yaml` files are not loaded; do not edit them expecting a runtime change.
 
-Only active configuration is imported. The duplicate `input_number` key previously shadowed an entire helper file; the effective `nightime` helper is preserved and the inactive file is archived. Duplicate theme properties retain their effective final values. Recorder keeps its existing database and 28-day retention; the connection string is now a local secret and the ignored `purge_interval` setting is removed.
+Only active configuration is imported. The duplicate `input_number` key previously shadowed an entire helper file; the effective `nightime` helper is preserved and the inactive file is archived. Duplicate theme properties retain their effective final values. Recorder keeps its existing database, with one-day raw retention and preserved hourly long-term statistics; the connection string is now a local secret and the ignored `purge_interval` setting is removed.
+
+For the full operating procedure, see [Recorder: HeatWave, local storage, and switching back](docs/recorder-heatwave-local.md). It covers fresh SQLite, local MySQL, backup compatibility, disk budgets and recovery without implying that histories merge.
 
 ## Weekly backups and maintenance
 
-The Sunday schedule uses **America/Los_Angeles**, including daylight-saving time:
+Backup jobs run on Sundays; HACS maintenance runs daily. All times use
+**America/Los_Angeles**, including daylight-saving time:
 
 - **03:30 — native HA backup:** export the external Oracle MySQL recorder, then
   include that verified export in the native HA archive uploaded to Synology.
@@ -141,27 +185,26 @@ The Sunday schedule uses **America/Los_Angeles**, including daylight-saving time
   Retain **14 completed recovery sets**. This is another NAS transfer, but it
   excludes `recorder_backup/**` and native backup archives, so it does not copy
   the SQL export again. Include the latest local Music Assistant snapshots.
-- **06:00 — HACS maintenance:** reuse a successful automatic backup from the
+- **06:00 — HACS maintenance (daily):** reuse a successful automatic backup from the
   preceding four hours before installing updates. Create another native backup
   only when updates are pending and no sufficiently recent success is available.
   With no updates or pending restart, do nothing.
 
-The infrastructure repository contains the [native backup and recorder restore
-instructions](https://github.com/4alvit/home-assistant-k3s/blob/main/docs/native-backup-recovery.md),
-the [full-stack recovery runbook](https://github.com/4alvit/home-assistant-k3s/blob/main/disaster_recovery/RUNBOOK.md),
-and the [September 25 recovery verification record](https://github.com/4alvit/home-assistant-k3s/blob/main/docs/native-backup-verification-2026-09-25.md).
+The deployment operator maintains the native backup and recorder restore
+instructions, full-stack recovery runbook and installation verification records.
+Obtain those installation-specific procedures before operating recovery jobs.
 All three scheduled backup jobs run weekly. Manual backups and the HACS fallback
 can add uploads; each Oracle-to-Synology transfer consumes outbound traffic.
 
 ## Automatic HACS maintenance
 
-Installed HACS repositories are maintained on Sundays at **06:00 Home Assistant
+Installed HACS repositories are maintained daily at **06:00 Home Assistant
 local time**, configured here as **America/Los_Angeles**. When updates are
 available, the automation reuses a successful automatic backup from the preceding
 four hours (or creates and verifies one), installs the updates
 sequentially, and requests **one Home Assistant restart at the end if needed**.
 This removes the need to install each repository update and restart HA manually.
-The weekly maintenance window groups updates and limits interruptions to household
+The daily maintenance window groups updates and limits interruptions to household
 automations by loading updated integrations with a single restart.
 
 The package manages the `update.*` entities supplied by HACS, including custom
@@ -169,6 +212,19 @@ integrations, dashboard resources, themes, and HACS itself. It follows the updat
 availability reported by HACS. It does not upgrade Home Assistant Core, the k3s
 container image, Supervisor, or device firmware. Those have separate owners and
 deployment procedures.
+
+The [DESLOC branding package](config/packages/desloc_branding.yaml) supplies the
+local [project icon](config/www/desloc/icon.png) for this installation's existing
+`update.desloc_experimental_update` entity. HACS 2.0.5 obtains update pictures
+from the external brands service, which can return a placeholder even when the
+integration already bundles the icon. Deploy both files, check the assembled HA
+configuration, then reload **Location & customizations** and refresh the update
+entity. The customization affects its picture only; it does not change the HACS
+catalog, selected release channel or installed version. Other installations must
+use their own update entity ID. Remove this package when the installed HACS or
+Marketplace supplies the correct picture. The icon is public artwork; `/local/`
+must not contain credentials, diagnostics or backups. Asset attribution is in
+[Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ### Where the implementation lives and runs
 
@@ -211,7 +267,7 @@ deployment procedures.
 3. **Reuse or create a confirmed backup.** Reuse an automatic backup whose
    successful completion timestamp is within the preceding **four hours**.
    Invalid, future or older timestamps require a new backup. In that case, allow
-   up to **30 minutes** for the backup worker to finish, the backup manager to
+   up to **60 minutes** for the backup worker to finish, the backup manager to
    become idle, and `sensor.backup_last_successful_automatic_backup` to show a new
    success from this attempt. Updates require either a confirmed recent backup
    or successful completion of this new backup.
@@ -362,13 +418,29 @@ The [Bedroom Lamp rules](docs/bedroom-matter-lamp.md) restore bedroom motion for
 the relocated Matter lamp and include it in both global shutdown controls,
 without changing the separate Living lamp or dining-room loads.
 
-## Candidate validation preparation
+## RC fuzz qualification
 
-The [bounded fuzzing preparation](docs/fuzzing.md) documents synthetic targets,
-local replay, acceptance limits and the planned source-release boundary.
+The published [v0.1.0-rc.1 release](https://github.com/ha-homelab/home-assistant/releases/tag/v0.1.0-rc.1)
+contains the qualification report for that tag's exact source commit.
+
+[Bounded Linux fuzzing](docs/fuzzing.md) qualifies release candidates with synthetic
+inputs and a source-bound report. The guide documents targets, local replay and
+acceptance limits. The badge identifies RC-only capability; beta publication and
+hardware acceptance remain separate.
 
 ## Portable library releases
 
 The beta/RC assets contain only the [notification frame-cache library](docs/notification-frame-cache.md),
 not this household configuration. See [packaging and acceptance](docs/release-packaging.md)
-for the explicit three-file source inventory, version plans and installation tests.
+for the explicit source-and-license inventory, version plans and installation tests.
+
+## License
+
+Original project code and documentation are available under the [MIT license](LICENSE). [Third-party notices](THIRD_PARTY_NOTICES.md) preserve separate terms for included or referenced upstream material. This grant does not relicense firmware, models, recordings, datasets or other third-party artifacts.
+
+
+## Project maintenance
+
+[Contribution guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) ·
+[Governance](GOVERNANCE.md) · [Code of Conduct](CODE_OF_CONDUCT.md) ·
+[Roadmap](ROADMAP.md) · [Quality evidence and limits](docs/quality.md)

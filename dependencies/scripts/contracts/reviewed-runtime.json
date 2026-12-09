@@ -1,24 +1,31 @@
 {
   "format_version": 1,
-  "change": "2026-09-22 runtime resilience audit; 2026-09-23 owner retired the LocalTuya TV power switch; 2026-09-23 validated camera snapshot capture; 2026-09-24 confirmed entity references; 2026-09-25 owner-retired lights; 2026-10-02 owner moved the Home Assistant public origin from h2 to h7; 2026-10-07 owner renamed five ZHA garage bulbs and included the fifth in household shutdown; 2026-10-10 Bath2 migrated from the old Tuya light to the ESPHome relay; 2026-10-10 owner retired the former Studio wall-lamp role after moving the controller to Dining Arc lamp; remove only its old household shutdown target; 2026-10-10 Kitchen ESPHome migration: retain both lighting targets using their switch entities and generic homeassistant.turn_off for the mixed list; preserve the remaining sequence. 2026-10-10: add the relocated Matter Bedroom Lamp to household shutdown; preserve every other target and the iNew shutdown helper. 2026-10-10: the owner repurposed the second KMC audio output as Living lamp; retain it in household shutdown using switch.living_lamp, leaving all other targets and failure handling unchanged. 2026-10-10: remove only the first KMC former Fireplace and Stage LED targets from household shutdown after reassignment to water equipment power and Laundry; do not substitute the new power controls. 2026-10-11: owner retired Sockets behind fireplace two; remove its three obsolete shutdown targets, preserving all other targets, error handling and host shutdown. Public source migration: tv_pic uses the configured input_text.base_url; historical URL samples use example.invalid.",
+  "change": "2026-09-22 runtime resilience audit; 2026-09-23 owner retired the LocalTuya TV power switch; 2026-09-23 validated camera snapshot capture; 2026-09-24 confirmed entity references; 2026-09-25 owner-retired lights; 2026-10-02 owner moved the Home Assistant public origin from h2 to h7; 2026-10-07 owner renamed five ZHA garage bulbs and included the fifth in household shutdown; 2026-10-10 Bath2 migrated from the old Tuya light to the ESPHome relay; 2026-10-10 owner retired the former Studio wall-lamp role after moving the controller to Dining Arc lamp; remove only its old household shutdown target; 2026-10-10 Kitchen ESPHome migration: retain both lighting targets using their switch entities and generic homeassistant.turn_off for the mixed list; preserve the remaining sequence. 2026-10-10: add the relocated Matter Bedroom Lamp to household shutdown; preserve every other target and the iNew shutdown helper. 2026-10-10: the owner repurposed the second KMC audio output as Living lamp; retain it in household shutdown using switch.living_lamp, leaving all other targets and failure handling unchanged. 2026-10-10: remove only the first KMC former Fireplace and Stage LED targets from household shutdown after reassignment to water equipment power and Laundry; do not substitute the new power controls. 2026-10-11: owner retired Sockets behind fireplace two; remove its three obsolete shutdown targets, preserving all other targets, error handling and host shutdown. Public source migration: tv_pic uses the configured input_text.base_url; historical URL samples use example.invalid. 2026-10-20: the legacy backdoor motion pulse checks Porch Sticky immediately before each light command, including delayed dimming and final shutdown; notification delivery remains unchanged.; 2026-11-04: retire native LG popup notifications in favor of OTTplay, preserving the existing filtered browser copy.; 2026-11-05: forward an explicit optional device-copy choice, preserving false; Solar threshold notices opt out without changing desktop notifications.; 2026-11-17: household shutdown explicitly includes the current Dining wall light, Dining Arc lamp and Dining lamp; preserve all previous targets, independent failure handling and the iNew shutdown helper.",
   "scripts": {
     "tv_pic2": {
       "alias": "Living room TV: notify with front-camera snapshot",
-      "description": "Send the front-camera message and snapshot icon through the registered living-room LG TV notifier.",
+      "description": "Retain the existing filtered browser copy; OTTplay handles TV notifications.",
       "icon": "mdi:cctv",
       "mode": "single",
       "sequence": [
         {
+          "variables": {
+            "snapshot_url": "/local/front_camera_alert.jpg?{{ as_timestamp(now()) }}"
+          }
+        },
+        {
           "action": "script.notify_optional",
           "data": {
-            "notify_service": "notify.lg_webos_tv_oled77c5pua_dusqljr",
-            "also_chrome": true,
-            "chrome_image": "/local/front_camera_alert.jpg?{{ as_timestamp(now()) }}",
+            "notify_service": "html5.send_message",
             "notify_data": {
+              "entity_id": "notify.chrome",
+              "title": "Home Assistant",
+              "message": "Someone at the Front Camera",
+              "image": "{{ snapshot_url }}",
+              "icon": "{{ snapshot_url }}",
               "data": {
-                "icon": "/config/www/front_camera_alert.jpg"
-              },
-              "message": "Someone at the Front Camera"
+                "url": "{{ snapshot_url }}"
+              }
             }
           }
         }
@@ -39,10 +46,12 @@
             "light.hall_2_m",
             "switch.tea_table",
             "switch.led_under_cabinet",
-            "light.kitchen_lamp_m",
+            "light.kitchen_lamp",
             "light.fireplace_led_ll",
             "light.bathroom_mirror_light",
+            "light.bath_2",
             "light.dining_lights_dimmer_l",
+            "light.adining_lamp_m",
             "light.balcony",
             "light.porch_one",
             "light.porch_two",
@@ -63,11 +72,12 @@
         {
           "service": "switch.turn_off",
           "entity_id": [
-            "switch.bath2",
             "switch.fireplace_led_ll",
             "switch.tv_backlight_l",
             "switch.mishka_bedroom_desk_lamp_l",
             "switch.dining_wall_lights_l",
+            "switch.dining_wall_light_2",
+            "switch.dining_arc_lamp",
             "switch.living_room_light_l",
             "switch.living_lamp",
             "switch.audiosystem_l"
@@ -300,6 +310,11 @@
           }
         },
         {
+          "condition": "state",
+          "entity_id": "input_boolean.porch_sticky",
+          "state": "off"
+        },
+        {
           "service": "light.turn_on",
           "entity_id": "light.backdoor_porch",
           "data": {
@@ -320,6 +335,11 @@
             ],
             "sequence": [
               {
+                "condition": "state",
+                "entity_id": "input_boolean.porch_sticky",
+                "state": "off"
+              },
+              {
                 "action": "light.turn_on",
                 "target": {
                   "entity_id": "light.backdoor_porch"
@@ -335,6 +355,11 @@
           }
         },
         {
+          "condition": "state",
+          "entity_id": "input_boolean.porch_sticky",
+          "state": "off"
+        },
+        {
           "service": "light.turn_on",
           "entity_id": "light.backdoor_porch",
           "data": {
@@ -343,6 +368,11 @@
         },
         {
           "delay": "00:00:05"
+        },
+        {
+          "condition": "state",
+          "entity_id": "input_boolean.porch_sticky",
+          "state": "off"
         },
         {
           "service": "light.turn_off",
@@ -364,6 +394,14 @@
               "multiline": true
             }
           }
+        },
+        "also_devices": {
+          "name": "Also notify local devices",
+          "description": "Forward a spoken copy to configured phones and speakers.",
+          "default": true,
+          "selector": {
+            "boolean": null
+          }
         }
       },
       "mode": "single",
@@ -373,6 +411,7 @@
           "data": {
             "notify_service": "notify.roomba",
             "also_chrome": true,
+            "also_devices": "{{ also_devices | default(true) | bool }}",
             "notify_data": {
               "title": "{{ message }}",
               "message": "{{ message }} {{ as_timestamp(now()) | timestamp_custom('%H:%M', true) }}",

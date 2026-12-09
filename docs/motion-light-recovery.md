@@ -1,5 +1,9 @@
 # Motion-light timeout recovery
 
+Room overrides also cover activation and dimming. See
+[Motion lighting overrides](motion-light-sticky.md) for shared-light ownership,
+action-time checks and the existing morning reset schedule.
+
 The shared `config/blueprints/automation/ha_homelab/motion_light_off.yaml`
 blueprint controls 11 motion-timeout rules covering 14 distinct lights and
 lighting switches. Instances in `dependencies/automations` supply their motion
@@ -78,7 +82,7 @@ The following rule numbers refer to filenames in `dependencies/automations/confi
 Targets, durations and existing instance guards are preserved.
 
 - **013 Bathroom:** mirror light, 5 minutes; Bathroom sticky.
-- **017 Bathroom two:** `switch.bath2`, 20 minutes; Bathroom sticky.
+- **017 Bathroom two:** `light.bath_2`, 20 minutes; Bathroom sticky.
 - **020 Bedroom:** Bedroom Lamp, 3 minutes; sun elevation below 0.60°, 18:00–23:10
   in HA's local time, and Bedroom sticky.
 - **031 Dining room:** four lights/switches, 5 minutes; sun below 0.10° and

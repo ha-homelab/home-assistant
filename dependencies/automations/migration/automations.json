@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_home_assistant_version": "2026.9.1",
-  "automation_count": 98,
+  "automation_count": 97,
   "preserved_existing_ids": 4,
   "automations": [
     {
@@ -236,7 +236,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "4f0359c51b0ecb116ccc821dc51eb8ceefdb58d072c8f02ddfc5e420808149df",
+      "behavior_sha256": "0ad9d3507583e65a0703f2e2d01fa0d68c496a2c9854f57ab0f88e9e4cfd97b6",
       "references": [
         "binary_sensor.rf_restroom_one_motion",
         "input_boolean.bathroom_sticky",
@@ -244,7 +244,11 @@
         "light.turn_on"
       ],
       "imported_behavior_sha256": "c679d0a878e736e3b09df14ad459c5a400d2beac7d2215bff74d13836334609a",
-      "behavior_change": "; 2026-09-22: owner-approved retirement of missing entities; TV guards use the same local Tuya device/channel."
+      "behavior_change": {
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": "; 2026-09-22: owner-approved retirement of missing entities; TV guards use the same local Tuya device/channel."
+      }
     },
     {
       "order": 16,
@@ -294,21 +298,25 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "40a7a12c2f2fce6ba21d685475be946b209608528da5d480d69a79f4797d956d",
+      "behavior_sha256": "9bb7e072998b386ddaed73d1fb2dcf12193d5e16d52c9602688ec898db3144ca",
       "references": [
         "binary_sensor.rf_studio_motion",
         "input_boolean.bathroom_sticky",
-        "switch.bath2",
-        "switch.turn_off"
+        "light.bath_2",
+        "light.turn_off"
       ],
       "imported_behavior_sha256": "13c56240d6c57e5967201cc42c0a83f0b149446b78d523100c083af40b4ebfcc",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+        "date": "2026-10-24",
+        "reason": "Use the Bath 2 native light facade for automatic control; exclude the underlying relay and light from switch screen notifications.",
         "previous_change": {
           "date": "2026-10-10",
-          "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
-          "previous_change": "2026-09-22 motion-light availability recovery"
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": {
+            "date": "2026-10-10",
+            "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
+            "previous_change": "2026-09-22 motion-light availability recovery"
+          }
         }
       }
     },
@@ -333,17 +341,25 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "50b5f0976134b240a2dde43386648e20192edc20d70993a43a6f40bdabf1bad5",
+      "behavior_sha256": "96862fad3a1a15791a7216c05fc20e151ffe4a45a72852f311a9a85c0f09c446",
       "references": [
         "binary_sensor.rf_studio_motion",
         "input_boolean.bathroom_sticky",
-        "switch.bath2",
-        "switch.turn_on"
+        "light.bath_2",
+        "light.turn_on"
       ],
       "imported_behavior_sha256": "29811aab962cfd58bab039e5fa4e43c1ce65de9d157c6b6e942b3774a4072d12",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities."
+        "date": "2026-10-24",
+        "reason": "Use the Bath 2 native light facade for automatic control; exclude the underlying relay and light from switch screen notifications.",
+        "previous_change": {
+          "date": "2026-10-20",
+          "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+          "previous_change": {
+            "date": "2026-10-10",
+            "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities."
+          }
+        }
       }
     },
     {
@@ -448,7 +464,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "019303410b93d22549e912e7f205c52e6f9eb4ae62cfbbd4d9445f838cb90cef",
+      "behavior_sha256": "ba038772cca74cd1ca1898cd940cab851cf2f2d8f48416c7d69db96d6170d298",
       "references": [
         "binary_sensor.rf_bedroom_motion",
         "input_boolean.bedroom_sticky",
@@ -465,9 +481,13 @@
         }
       },
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
-        "previous_change": null
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
+          "previous_change": null
+        }
       },
       "imported_behavior_sha256": "b0b300d6bf6271ff623c66f0f2c6062ff83b8cd150f4509f12bc5054961a688a"
     },
@@ -522,10 +542,12 @@
         "actions",
         "mode"
       ],
-      "behavior_sha256": "407694f1daa36969736934254ac4eb4fac8570d9f14f4571058a6a78b294078e",
+      "behavior_sha256": "e0f862b82f9636a4c8388b00b9112f6ab602016dc9c8df870665377228a01a9e",
       "references": [
         "script.run_playlist_on_plex_hub"
-      ]
+      ],
+      "imported_behavior_sha256": "407694f1daa36969736934254ac4eb4fac8570d9f14f4571058a6a78b294078e",
+      "behavior_change": "2026-10-16: use an explicitly synthetic example device identifier; preserve the installed binding in an external deployment override."
     },
     {
       "order": 24,
@@ -546,18 +568,20 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "202d27fdb353ff1d74e2dcd49a693426e87262be239e2c81a6be2ef62d2e3de0",
+      "behavior_sha256": "ad0d109b53025dc30e6f1f153b2d53e67df15791433206b5039ddbe8d1ee536d",
       "references": [
+        "automation.laser_off_at_night",
         "input_boolean.curtains_sticky",
+        "input_boolean.mishka_room_sticky",
         "sun.sun",
         "switch.mishka_guard",
         "switch.turn_off"
       ],
       "imported_behavior_sha256": "19d34356f008eed50c52aa02ee867ccea49ff3f5e7bcd98dfc2df8602ed6ccae",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
-        "previous_change": null
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome room guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets."
       }
     },
     {
@@ -579,18 +603,20 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "13d395ecedf720de06169aaf70edc18046d6abf6b5180301b56957cdb96a9bbf",
+      "behavior_sha256": "6e2221fadc3a0f97aee84d55484ed6ff7bc3e9dcb95067cdad578d7ba023f5a5",
       "references": [
+        "automation.laser_on_in_the_evening",
         "input_boolean.curtains_sticky",
+        "input_boolean.mishka_room_sticky",
         "sun.sun",
         "switch.mishka_guard",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "ffea72ea539e1f799397ccfe4bbcfb8a9797e72f94da03306441230d3c415149",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
-        "previous_change": null
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome room guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets."
       }
     },
     {
@@ -612,14 +638,20 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "aefa93ee700932abf5fa659c3bcb82610546db9b5b73ae8310049e56fedc63a8",
+      "behavior_sha256": "7cc9b00ae5c41cbffff34294e76c7aae5f47caf33204f3187cfb68a9ed746849",
       "references": [
+        "automation.close_curtains_in_the_evening",
         "cover.close_cover",
         "cover.dining_curtains_l",
         "cover.kitchen_curtains_l",
-        "cover.living_curtains_l",
+        "cover.office_curtains_r",
         "cover.studio_curtains",
         "input_boolean.curtains_sticky",
+        "input_boolean.dining_room_sticky",
+        "input_boolean.kitchen_sticky",
+        "input_boolean.living_room_sticky",
+        "input_boolean.studio_sticky",
+        "script.living_curtains_move",
         "sun.sun",
         "switch.dining_guard",
         "switch.kitchen_guard",
@@ -629,25 +661,9 @@
       ],
       "imported_behavior_sha256": "84d51ba30817ea4d0555c50e97d00983718dd1447298eb41cdf6650c26360357",
       "behavior_change": {
-        "date": "2026-10-12",
-        "reason": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback.",
-        "previous_change": {
-          "date": "2026-10-10",
-          "reason": "Replace Studio guard 1 with the canonical ESPHome Studio guard relay; retain all timing, conditions, curtain actions, and other power guards.",
-          "previous_change": {
-            "date": "2026-10-10",
-            "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Replace the retired Dining guard 3 with the verified ESPHome Dining guard for curtain power. Preserve schedules, conditions, delays and all other actions.",
-              "previous_change": {
-                "date": "2026-10-06",
-                "reason": "Start living-room main/sheer movement by learned RF three seconds after shared socket power, then independently repeat the same target over Wi-Fi with a 180-second bound and manual-override rechecks. Preserve schedules, identities, unrelated rooms and their power-off timing.",
-                "previous_change": null
-              }
-            }
-          }
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback."
       }
     },
     {
@@ -669,13 +685,16 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "6bf52b7f572abd394631976dfbd176bbe3a4664755750a65802960e73eca1138",
+      "behavior_sha256": "0a944bee732c88bec831d004d78d05a3b9635513f47651a1ddd1e10fb2918547",
       "references": [
+        "automation.close_bedrooms_curtains_in_the_evening",
         "cover.bedroom_curtains_l",
         "cover.close_cover",
         "cover.mishka_curtains_one_l",
         "cover.mishka_curtains_two_l",
+        "input_boolean.bedroom_sticky",
         "input_boolean.curtains_sticky",
+        "input_boolean.mishka_room_sticky",
         "sun.sun",
         "switch.bedroom_guard",
         "switch.turn_off",
@@ -683,9 +702,9 @@
       ],
       "imported_behavior_sha256": "f2222f72bfd0b570b8ba9437501827e8596c1db5593b6bf498360948aaf9e41e",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads.",
-        "previous_change": null
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads."
       }
     },
     {
@@ -707,21 +726,19 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "d60ca8ca558a472632bcb3623550b7437fc885983320ca8ccd73a7ea3624dadf",
+      "behavior_sha256": "d940e4c38a1df0ecdc403543788c8e1899a45e4b4b075e3f4a74a2148856b436",
       "references": [
-        "cover.close_cover",
-        "cover.living_light_curtains_l",
+        "automation.close_light_curtains_in_the_evening",
         "input_boolean.curtains_sticky",
+        "input_boolean.living_room_sticky",
+        "script.living_curtains_move",
         "sun.sun"
       ],
       "imported_behavior_sha256": "0e5a3fcefa0fc51afff1466207f8120968903e513bb6ca2fb11505a17d5a0c70",
       "behavior_change": {
-        "date": "2026-10-06",
-        "reason": "Start living-room main/sheer movement by learned RF three seconds after shared socket power, then independently repeat the same target over Wi-Fi with a 180-second bound and manual-override rechecks. Preserve schedules, identities, unrelated rooms and their power-off timing.",
-        "previous_change": {
-          "date": "2026-10-04",
-          "reason": "Require the sun to be descending before closing living-room sheer curtains at 0 to 0.6 degrees elevation; prevent the same range from closing them at sunrise while preserving the evening threshold, morning opening and manual override."
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Start living-room main/sheer movement by learned RF three seconds after shared socket power, then independently repeat the same target over Wi-Fi with a 180-second bound and manual-override rechecks. Preserve schedules, identities, unrelated rooms and their power-off timing."
       }
     },
     {
@@ -745,31 +762,36 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "06fe2218ff1335f74e319627033ec4089de58a7cac7009535c6d8b66cd60040e",
+      "behavior_sha256": "2b8b72cc6052ef86bb5f8e589805505f7320b044d5f2db67099b4e441742f488",
       "references": [
         "binary_sensor.rf_dinner_motion",
         "binary_sensor.rf_dinner_motion_two",
         "input_boolean.dining_room_sticky",
+        "input_boolean.lobby_sticky",
         "light.adining_lamp_m",
         "light.dining_lights_dimmer_l",
         "light.turn_off",
         "script.notify_mqtt_log",
         "sun.sun",
+        "switch.dining_arc_lamp",
         "switch.dining_wall_light_2",
-        "switch.turn_off",
-        "switch.dining_arc_lamp"
+        "switch.turn_off"
       ],
       "imported_behavior_sha256": "2e710cffb943aa8c788b0359168df859c4aabf30b7e76d80fc88363928479d32",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
         "previous_change": {
           "date": "2026-10-10",
-          "reason": "Add Dining Arc lamp to the existing Dining room wall-light motion on/off pair. Preserve sensors, sun guards, dining sticky override, five-minute off delay, recovery behavior, and all current targets.",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
           "previous_change": {
-            "date": "2026-09-24",
-            "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
-            "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+            "date": "2026-10-10",
+            "reason": "Add Dining Arc lamp to the existing Dining room wall-light motion on/off pair. Preserve sensors, sun guards, dining sticky override, five-minute off delay, recovery behavior, and all current targets.",
+            "previous_change": {
+              "date": "2026-09-24",
+              "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
+              "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+            }
           }
         }
       }
@@ -795,11 +817,12 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "2b59c07d01e73688d48dfb6a75523db9de7f03ea7daa29105e7934cc8e4464fe",
+      "behavior_sha256": "2050d37739c6ea746dcee0cf831e8a631b60bd1aed426f7345fdfe04c8aa0ee4",
       "references": [
         "binary_sensor.rf_dinner_motion",
         "binary_sensor.rf_dinner_motion_two",
         "input_boolean.dining_room_sticky",
+        "input_boolean.lobby_sticky",
         "light.adining_lamp_m",
         "light.turn_on",
         "script.notify_mqtt_log",
@@ -810,18 +833,22 @@
       ],
       "imported_behavior_sha256": "614f8816247fd14abce3c770d2bfe5976616f0c654259492d58682a1ee7cbc93",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
         "previous_change": {
           "date": "2026-10-10",
-          "reason": "Add Dining Arc lamp to the existing Dining room wall-light motion on/off pair. Preserve sensors, sun guards, dining sticky override, five-minute off delay, recovery behavior, and all current targets.",
+          "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
           "previous_change": {
-            "date": "2026-09-28",
-            "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards.",
+            "date": "2026-10-10",
+            "reason": "Add Dining Arc lamp to the existing Dining room wall-light motion on/off pair. Preserve sensors, sun guards, dining sticky override, five-minute off delay, recovery behavior, and all current targets.",
             "previous_change": {
-              "date": "2026-09-24",
-              "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
-              "previous_change": "2026-09-22 runtime resilience audit"
+              "date": "2026-09-28",
+              "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards.",
+              "previous_change": {
+                "date": "2026-09-24",
+                "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
+                "previous_change": "2026-09-22 runtime resilience audit"
+              }
             }
           }
         }
@@ -917,16 +944,23 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "451aff703e76c706420579917d8ff3c04c2c6c0c71c21bc923b8edf048687380",
+      "behavior_sha256": "6808ce9623bc8a99665a0828ada491b1c4264feb0aa27634e695cdfb1b130db2",
       "references": [
         "binary_sensor.rf_hallway_motion",
         "binary_sensor.rf_hallway_two_motion",
         "input_boolean.hallway_sticky",
+        "input_boolean.mishka_room_sticky",
         "light.hall_1_m",
         "light.hall_2_m",
         "light.turn_on",
         "sun.sun"
-      ]
+      ],
+      "imported_behavior_sha256": "451aff703e76c706420579917d8ff3c04c2c6c0c71c21bc923b8edf048687380",
+      "behavior_change": {
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": null
+      }
     },
     {
       "order": 38,
@@ -949,11 +983,12 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "629cb20641a2fbabb838d98f459d87968a78c85d032c9219e4b68e324e953919",
+      "behavior_sha256": "5602e058d0465d0cb7a92a9c415802fc1a6d6807dd8b3e749a227ce149fd79bb",
       "references": [
         "binary_sensor.rf_hallway_motion",
         "binary_sensor.rf_hallway_two_motion",
         "input_boolean.hallway_sticky",
+        "input_boolean.mishka_room_sticky",
         "light.hall_1_m",
         "light.hall_2_m",
         "light.turn_off",
@@ -961,9 +996,13 @@
       ],
       "imported_behavior_sha256": "8bb136dc967026ef2c22357cd9c555da84ed42cf50813a4c49751b1cda46c321",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
-        "previous_change": "2026-09-22 motion-light availability recovery"
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": "2026-09-22 motion-light availability recovery"
+        }
       }
     },
     {
@@ -984,12 +1023,20 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "da2515b479162c5aa1e0c2558836fc375b0b7a073bce2c2225ea244f7836f612",
+      "behavior_sha256": "15b6794d2f78a8581b7d0f99fc70050fb2712ca2446eb4ff5dd14f21296a1a42",
       "references": [
+        "automation.hallway_off_in_the_morning",
+        "input_boolean.hallway_sticky",
+        "input_boolean.mishka_room_sticky",
         "light.hall_1_m",
         "light.hall_2_m",
         "light.turn_off"
-      ]
+      ],
+      "imported_behavior_sha256": "da2515b479162c5aa1e0c2558836fc375b0b7a073bce2c2225ea244f7836f612",
+      "behavior_change": {
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
+      }
     },
     {
       "order": 40,
@@ -1012,11 +1059,12 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "a677499ae107c85809623593c71fe60062ee66128809b4d9f25bbbe84596de38",
+      "behavior_sha256": "5815370febcd39000a0addb5e12ea7dd4264a5ec4c2653a82b4f604f48f7194d",
       "references": [
         "binary_sensor.rf_hallway_motion",
         "binary_sensor.rf_hallway_two_motion",
         "input_boolean.hallway_sticky",
+        "input_boolean.mishka_room_sticky",
         "light.hall_1_m",
         "light.hall_2_m",
         "light.turn_on",
@@ -1025,9 +1073,13 @@
       ],
       "imported_behavior_sha256": "2f3338d15465f0582db5a6d662498932477babdb2bbe25387ffa935395c7b19e",
       "behavior_change": {
-        "date": "2026-09-28",
-        "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards.",
-        "previous_change": "2026-09-22 runtime resilience audit"
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-09-28",
+          "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards.",
+          "previous_change": "2026-09-22 runtime resilience audit"
+        }
       }
     },
     {
@@ -1158,21 +1210,29 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "d33da768a3257707d5d8d50042cf98eff31fe2345536f74b9adaa6d20a1ce653",
+      "behavior_sha256": "e28446886ec92ffb331b77c31f3a3e3ebbb26a79ed08518291f9f375586a1bd0",
       "references": [
         "binary_sensor.rf_counter_motion",
         "binary_sensor.rf_tea_motion",
         "input_boolean.kitchen_sticky",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "light.turn_on",
         "script.notify_mqtt_log",
         "sun.sun"
       ],
       "imported_behavior_sha256": "a04868e10a1ee8d069e5d222826b8fb5b505e7189d3612c02122a2e9ad59b2ba",
       "behavior_change": {
-        "date": "2026-09-24",
-        "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
-        "previous_change": "2026-09-22 runtime resilience audit"
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
+        "previous_change": {
+          "date": "2026-10-20",
+          "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+          "previous_change": {
+            "date": "2026-09-24",
+            "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+            "previous_change": "2026-09-22 runtime resilience audit"
+          }
+        }
       }
     },
     {
@@ -1196,17 +1256,25 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "892498231e64335df28d2d6065dd1ab31a87831df498a5deada5536ebb6b3574",
+      "behavior_sha256": "7a540476fd191eda6e6c6381549a6c9144c520eb155d490618eb27a3b021c03c",
       "references": [
         "group.kitchen_motion",
         "input_boolean.kitchen_sticky",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "light.turn_on",
         "script.notify_mqtt_log",
         "sun.sun"
       ],
       "imported_behavior_sha256": "63270a84c9763521a64a2ad0af03f0f827116a1cd206b24a2f17c045f5ee9454",
-      "behavior_change": "2026-09-22 runtime resilience audit"
+      "behavior_change": {
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
+        "previous_change": {
+          "date": "2026-10-20",
+          "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+          "previous_change": "2026-09-22 runtime resilience audit"
+        }
+      }
     },
     {
       "order": 47,
@@ -1229,22 +1297,26 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "92d9af224dd1e6d1a0df39640dc26c5f01e389802cbae956089574870e6d7ef0",
+      "behavior_sha256": "1b50c293d522bad2f7bf68609c7695a0303b3fb1d67a9b713c10a53408f10456",
       "references": [
         "group.kitchen_motion",
         "input_boolean.kitchen_sticky",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "script.notify_mqtt_log",
         "sun.sun"
       ],
       "imported_behavior_sha256": "ed8f774c2968fbd09f16b3f2aa66427c2ed597e14248dc984cdc87e8ba5109aa",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
         "previous_change": {
-          "date": "2026-09-24",
-          "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
-          "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+          "date": "2026-10-10",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": {
+            "date": "2026-09-24",
+            "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+            "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+          }
         }
       }
     },
@@ -1269,20 +1341,24 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "995a220ca7f8ab9097ea11b8300e16a52503bb31f3620a7271d29929cd10e804",
+      "behavior_sha256": "22c057882704dfe02ca9a962951c29331f853e0b38844e16fce81429ca5d3e79",
       "references": [
         "group.kitchen_motion",
         "input_boolean.kitchen_sticky",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "light.turn_off",
         "script.notify_mqtt_log",
         "sun.sun"
       ],
       "imported_behavior_sha256": "f1b1853f9effef7b3cc4273c2e0aa586d1ddd3f2e623bf1bdc212bacfc3ec428",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
-        "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": "2026-09-22 motion-light availability recovery; 2026-09-22 runtime resilience audit"
+        }
       }
     },
     {
@@ -1303,11 +1379,22 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "e30424116c937f614d7db60f78a390c74969fc949a40cc7357b75a0caa6f79a6",
+      "behavior_sha256": "940de360b84814339b887e29446ca5e0a483e2b2a85cb302ef554bef76452a3f",
       "references": [
-        "light.kitchen_lamp_m",
+        "automation.table_lamp_off_in_the_morning",
+        "input_boolean.kitchen_sticky",
+        "light.kitchen_lamp",
         "light.turn_off"
-      ]
+      ],
+      "imported_behavior_sha256": "e30424116c937f614d7db60f78a390c74969fc949a40cc7357b75a0caa6f79a6",
+      "behavior_change": {
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
+        "previous_change": {
+          "date": "2026-10-23",
+          "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
+        }
+      }
     },
     {
       "order": 50,
@@ -1330,7 +1417,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "e715aac928f608b486e3797362a7d1abdebc4cad0151388f5ce09f569a2b666f",
+      "behavior_sha256": "86cd972abd4dd0967574ec1fc915108ffea0cca7f66d094d63970082a6c8ebca",
       "references": [
         "binary_sensor.rf_counter_motion",
         "input_boolean.kitchen_sticky",
@@ -1340,12 +1427,16 @@
       ],
       "imported_behavior_sha256": "862404e8c2400e985c92ba49e33841611d14b3175a9441af6e1b81dbae336f52",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
         "previous_change": {
-          "date": "2026-09-24",
-          "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
-          "previous_change": "2026-09-22 runtime resilience audit"
+          "date": "2026-10-10",
+          "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
+          "previous_change": {
+            "date": "2026-09-24",
+            "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+            "previous_change": "2026-09-22 runtime resilience audit"
+          }
         }
       }
     },
@@ -1446,7 +1537,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "765af44028219a3432bba8d4c98770565317ea67e6f3f774c3e18e0908cf7c27",
+      "behavior_sha256": "515bea93639a65d83eb2cff3fea7190e9ab4945c417935038409bc92ba48d5dd",
       "references": [
         "binary_sensor.rf_tea_motion",
         "input_boolean.kitchen_sticky",
@@ -1456,12 +1547,16 @@
       ],
       "imported_behavior_sha256": "4451c5e928b8690f246d81f6f43aa7541cae8b2034714031dd80e194b46171ec",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
         "previous_change": {
-          "date": "2026-09-24",
-          "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
-          "previous_change": null
+          "date": "2026-10-10",
+          "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
+          "previous_change": {
+            "date": "2026-09-24",
+            "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+            "previous_change": null
+          }
         }
       }
     },
@@ -1529,9 +1624,10 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "124a58766fefe22df5231d88d43752f058c24e9f1e6747d236d4dce9025d3a84",
+      "behavior_sha256": "0ab4a3e95f74f232f0f4ea0d5695ba3fb48eb176681db3cc55491e82d11be26e",
       "references": [
         "binary_sensor.rf_lobby_motion",
+        "input_boolean.dining_room_sticky",
         "input_boolean.lobby_sticky",
         "sun.sun",
         "switch.dining_wall_light_2",
@@ -1539,9 +1635,13 @@
       ],
       "imported_behavior_sha256": "9e24fef098ba921ed2e0b74252d4dadf50306637be94cdba2eebc8d5da899cfc",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
-        "previous_change": "2026-09-22 motion-light availability recovery"
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": "2026-09-22 motion-light availability recovery"
+        }
       }
     },
     {
@@ -1565,14 +1665,21 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "60218c54fb9143c0329aa5992ad581e94f941c95db9aad120ed16e5e2bead769",
+      "behavior_sha256": "e898e40d0471ab9f0b83be8900955a274a250e56d5159781f0901512d506ce77",
       "references": [
         "binary_sensor.rf_lobby_motion",
+        "input_boolean.dining_room_sticky",
         "input_boolean.lobby_sticky",
         "sun.sun",
         "switch.dining_wall_light_2",
         "switch.turn_on"
-      ]
+      ],
+      "imported_behavior_sha256": "60218c54fb9143c0329aa5992ad581e94f941c95db9aad120ed16e5e2bead769",
+      "behavior_change": {
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": null
+      }
     },
     {
       "order": 65,
@@ -1603,7 +1710,7 @@
       "source_file": "automations/mishka_room_motion_triggered.yaml",
       "source_index": 0,
       "previous_alias": "Mishka Room Motion triggered",
-      "alias": "Mishka room: Turn on lights after motion",
+      "alias": "Room 2: Turn on lights after motion",
       "entity_id": "automation.mishka_room_motion_triggered",
       "previous_id": null,
       "id": "ha_homelab_mishka_room_turn_on_lights_after_motion",
@@ -1618,54 +1725,22 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "44c9e42216e4a113c5271462212aaff9d00c44b6df100377d31fa8cd99697054",
+      "behavior_sha256": "8cb790627ab02e4408a3b1d30c8f20516e462dd82fd4ee1fdccaca971b3a053f",
       "references": [
         "binary_sensor.rf_mishka_motion",
+        "input_boolean.hallway_sticky",
         "input_boolean.mishka_room_sticky",
         "light.hall_2_m",
         "light.turn_on"
       ],
       "imported_behavior_sha256": "96900fc2831d12116487e1ba8a82f49ef7346367504ac323dc057336720b513c",
       "behavior_change": {
-        "date": "2026-09-24",
-        "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
-      }
-    },
-    {
-      "order": 69,
-      "file": "config/069_lighting_clear_manual_overrides_each_morning.yaml",
-      "source_file": "automations/morning_sticky_reset.yaml",
-      "source_index": 0,
-      "previous_alias": "Morning sticky reset",
-      "alias": "Lighting: Clear manual overrides each morning",
-      "entity_id": "automation.morning_sticky_reset",
-      "previous_id": null,
-      "id": "ha_homelab_lighting_clear_manual_overrides_each_morning",
-      "previous_metadata": {
-        "alias": "Morning sticky reset"
-      },
-      "previous_top_level_keys": [
-        "alias",
-        "trigger",
-        "action"
-      ],
-      "behavior_sha256": "e0b50b8312b958bf7bb09dfc2fc7eca469de99a9619ee628ad59843f9a90bfb3",
-      "references": [
-        "input_boolean.bathroom_sticky",
-        "input_boolean.bedroom_sticky",
-        "input_boolean.dining_room_sticky",
-        "input_boolean.hallway_sticky",
-        "input_boolean.kitchen_sticky",
-        "input_boolean.living_room_sticky",
-        "input_boolean.lobby_sticky",
-        "input_boolean.mishka_room_sticky",
-        "input_boolean.porch_sticky",
-        "input_boolean.turn_off"
-      ],
-      "imported_behavior_sha256": "27338414c6dc134e1a8c4e38637fa1c60efd496162cbbec70c345aa1c7276055",
-      "behavior_change": {
-        "date": "2026-09-24",
-        "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-09-24",
+          "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
+        }
       }
     },
     {
@@ -1687,7 +1762,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "35bbe00e79187c70a11fcb4635558cd195d3d7a3531a0e7086b79d43e49caff5",
+      "behavior_sha256": "34a4f0367ab69b1855bfd6a7efb33c6d069af2deb7f1fcde405c32333943befe",
       "references": [
         "binary_sensor.rf_bedroom_motion",
         "binary_sensor.rf_counter_motion",
@@ -1713,12 +1788,16 @@
       ],
       "imported_behavior_sha256": "a1efd78e37b2faaa133f97257ae4cdc615be941b5e8f8525ae1a0601d1ea841d",
       "behavior_change": {
-        "date": "2026-09-24",
-        "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+        "date": "2026-11-04",
+        "reason": "Retire native LG/webOS popup delivery in favor of OTTplay. Preserve other notification destinations, MQTT, triggers, conditions and entity identities; retain the former LG action as comments.",
         "previous_change": {
           "date": "2026-09-24",
-          "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
-          "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-22: owner-approved retirement of missing entities; TV guards use the same local Tuya device/channel."
+          "reason": "Retire Postbox and Presence Sensor 1 dependencies. Keep all remaining RF motion triggers, inactivity durations, targets, guards and notifications.",
+          "previous_change": {
+            "date": "2026-09-24",
+            "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
+            "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-22: owner-approved retirement of missing entities; TV guards use the same local Tuya device/channel."
+          }
         }
       }
     },
@@ -1809,16 +1888,25 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "67ad761fea54af3bfdaefc3e13ee766266d5d8de10c8546b2373635a9a40583d",
+      "behavior_sha256": "ae16cffdfc508025e04920e4c246341ec0221ebb989fa40e6d47b4b5c88a3cf3",
       "references": [
+        "input_boolean.bathroom_sticky",
+        "input_boolean.bedroom_sticky",
+        "input_boolean.dining_room_sticky",
+        "input_boolean.hallway_sticky",
+        "input_boolean.kitchen_sticky",
+        "input_boolean.living_room_sticky",
+        "input_boolean.lobby_sticky",
+        "input_boolean.mishka_room_sticky",
+        "input_boolean.porch_sticky",
+        "light.adining_lamp_m",
         "light.backdoor_porch",
         "light.balcony",
+        "light.bath_2",
         "light.bathroom_mirror_light",
-        "light.bedroom_five",
         "light.bedroom_lamp",
         "light.bedroom_light_dimmer_l",
         "light.dining_lights_dimmer_l",
-        "light.fireplace_led_ll",
         "light.garage_bulb_five",
         "light.garage_bulb_four",
         "light.garage_bulb_one",
@@ -1829,63 +1917,30 @@
         "light.garage_two",
         "light.hall_1_m",
         "light.hall_2_m",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "light.living_wall_dimmer_l",
         "light.porch_one",
         "light.porch_two",
         "light.turn_off",
-        "switch.bath2",
+        "switch.dining_arc_lamp",
         "switch.dining_wall_light_2",
-        "switch.fireplace_led_ll",
         "switch.led_under_cabinet",
         "switch.living_room_light_l",
-        "switch.mishka_bedroom_desk_lamp_l",
         "switch.tea_table",
         "switch.turn_off",
         "switch.tv_backlight_l"
       ],
       "imported_behavior_sha256": "27f40891a35eb2eeb33f2f8dda8ab96031468efae7af5b2d7d104f24b5f0eeb4",
       "behavior_change": {
-        "date": "2026-10-11",
-        "reason": "Remove only Living lamp from the 05:35 shutdown: its presence controller now owns the evening-to-morning curtain window and 20-minute absence timeout. Other targets, schedule and identity remain unchanged.",
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
         "previous_change": {
-          "date": "2026-10-11",
-          "reason": "Retire the disconnected Sockets behind fireplace two device and its two switch-as-light helpers. Remove only their shutdown actions and notification trigger entries; preserve other targets, schedules and automation identities.",
+          "date": "2026-10-24",
+          "reason": "Use the Bath 2 native light facade for automatic control; exclude the underlying relay and light from switch screen notifications.",
           "previous_change": {
-            "date": "2026-10-10",
-            "reason": "The first KMC now supplies Moen Flo monitor power, pump power enable and Laundry. Remove its old lighting actions without substituting new power controls; update notification-only references. Preserve all other actions, guards and timing.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
-              "previous_change": {
-                "date": "2026-10-10",
-                "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
-                "previous_change": {
-                  "date": "2026-10-10",
-                  "reason": "Remove only the former Studio lamp from shared shutdown/load-selection rules after its move to Dining Arc lamp; preserve all other behavior.",
-                  "previous_change": {
-                    "date": "2026-10-10",
-                    "reason": "Retarget the converted bedroom lamp outlet as Living lamp; retain the existing global shutdown and notification behavior.",
-                    "previous_change": {
-                      "date": "2026-10-10",
-                      "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
-                      "previous_change": {
-                        "date": "2026-10-07",
-                        "reason": "Owner renamed all five ZHA garage light entities and added the previously omitted fifth bulb to scheduled shutdown. Preserve all other targets, parallel actions and trigger times.",
-                        "previous_change": {
-                          "date": "2026-09-25",
-                          "reason": "Remove only owner-retired light targets from the existing morning shutdown list.",
-                          "previous_change": {
-                            "date": "2026-09-24",
-                            "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "date": "2026-10-23",
+            "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+            "previous_change": "Include the relocated Dining Arc lamp and Matter Dining lamp in the explicit Turn off all lights action (automation.off_lights). Add independent switch.turn_off and light.turn_off branches; retain Bedroom Lamp exactly once and preserve the 30 existing actions, schedule, mode and identity."
           }
         }
       }
@@ -1908,12 +1963,20 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "f45f4470764519e3b39eeb9d5c2c99006a2aa727c2f1783eff696d510fccb660",
+      "behavior_sha256": "1bd2ce14565d3672f762414797622e2dc18629d747da411e39b4911b0b85860c",
       "references": [
+        "input_boolean.bathroom_sticky",
+        "input_boolean.bedroom_sticky",
+        "input_boolean.dining_room_sticky",
+        "input_boolean.hallway_sticky",
+        "input_boolean.kitchen_sticky",
+        "input_boolean.lobby_sticky",
+        "input_boolean.mishka_room_sticky",
+        "input_boolean.porch_sticky",
         "light.backdoor_porch",
         "light.balcony",
+        "light.bath_2",
         "light.bathroom_mirror_light",
-        "light.bedroom_five",
         "light.bedroom_lamp",
         "light.dining_lights_dimmer_l",
         "light.garage_bulb_five",
@@ -1923,47 +1986,26 @@
         "light.garage_bulb_two",
         "light.hall_1_m",
         "light.hall_2_m",
-        "light.kitchen_lamp_m",
+        "light.kitchen_lamp",
         "light.porch_one",
         "light.porch_two",
         "light.turn_off",
-        "switch.bath2",
         "switch.dining_wall_light_2",
         "switch.led_under_cabinet",
-        "switch.mishka_bedroom_desk_lamp_l",
         "switch.tea_table",
         "switch.turn_off"
       ],
       "imported_behavior_sha256": "7fbd1558dcd423d768f0964ebfa72a3e4860bb4863b2d9116726933982601de1",
       "behavior_change": {
-        "date": "2026-10-11",
-        "reason": "Retire the disconnected Sockets behind fireplace two device and its two switch-as-light helpers. Remove only their shutdown actions and notification trigger entries; preserve other targets, schedules and automation identities.",
+        "date": "2026-10-25",
+        "reason": "Rename Kitchen lamp entity to light.kitchen_lamp; preserve all timing, Sticky and manual-control conditions.",
         "previous_change": {
-          "date": "2026-10-10",
-          "reason": "Restore bedroom motion with its original sensor, solar/time guards, three-minute delay and sticky override, targeting the relocated Matter Bedroom Lamp. Include that lamp in both requested shutdown scenarios and remove only its former dining motion action.",
+          "date": "2026-10-24",
+          "reason": "Use the Bath 2 native light facade for automatic control; exclude the underlying relay and light from switch screen notifications.",
           "previous_change": {
-            "date": "2026-10-10",
-            "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Remove only the former Studio lamp from shared shutdown/load-selection rules after its move to Dining Arc lamp; preserve all other behavior.",
-              "previous_change": {
-                "date": "2026-10-10",
-                "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
-                "previous_change": {
-                  "date": "2026-10-07",
-                  "reason": "Owner renamed all five ZHA garage light entities and added the previously omitted fifth bulb to scheduled shutdown. Preserve all other targets, parallel actions and trigger times.",
-                  "previous_change": {
-                    "date": "2026-09-25",
-                    "reason": "Remove only owner-retired light targets from the existing morning shutdown list.",
-                    "previous_change": {
-                      "date": "2026-09-24",
-                      "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
-                    }
-                  }
-                }
-              }
-            }
+            "date": "2026-10-23",
+            "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+            "previous_change": "Retire the disconnected Sockets behind fireplace two device and its two switch-as-light helpers. Remove only their shutdown actions and notification trigger entries; preserve other targets, schedules and automation identities."
           }
         }
       }
@@ -1987,22 +2029,21 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "b1d8686a6272712d6219433b0d76edf8589d609c5c253bcf101b48d2fc36c226",
+      "behavior_sha256": "9593fd39850c13363798fbafcead449cf95f64bac363b93cae42f16283ccd31c",
       "references": [
+        "automation.laser_on_in_the_morning",
+        "input_boolean.bedroom_sticky",
         "input_boolean.curtains_sticky",
+        "input_boolean.mishka_room_sticky",
         "switch.bedroom_guard",
         "switch.mishka_guard",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "e431dc3994363876c148da1fb03577d070dae660a47beeedfe142cd403f82d4c",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads.",
-        "previous_change": {
-          "date": "2026-10-10",
-          "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
-          "previous_change": null
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads."
       }
     },
     {
@@ -2024,27 +2065,18 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "6a6519ec2925e7d0f6a0971c3d9ae71df8ed4d2b5b4a33da0b3ebe0a5da68d25",
+      "behavior_sha256": "cca483eb9e29abd704795cc6d467609b28327405141ab40291ee324408adb3ea",
       "references": [
-        "cover.living_curtains_l",
-        "cover.living_light_curtains_l",
-        "cover.open_cover",
+        "automation.open_living_curtains_in_the_morning",
         "input_boolean.curtains_sticky",
-        "switch.living_guard_1"
+        "input_boolean.living_room_sticky",
+        "script.living_curtains_move"
       ],
       "imported_behavior_sha256": "fd90416b354769bb0e5d19aa76ffafc648e732bcaf30d1e2c0d98632f3e53ce1",
       "behavior_change": {
-        "date": "2026-10-07",
-        "reason": "Open living-room main and sheer curtains at sunrise or 06:30 local time, whichever is later. Preserve the manual override, RF-first helper, independent Wi-Fi fallback, stable identity and other schedules.",
-        "previous_change": {
-          "date": "2026-10-06",
-          "reason": "Start living-room main/sheer movement by learned RF three seconds after shared socket power, then independently repeat the same target over Wi-Fi with a 180-second bound and manual-override rechecks. Preserve schedules, identities, unrelated rooms and their power-off timing.",
-          "previous_change": {
-            "date": "2026-09-25",
-            "reason": "Power Living guard 1 before the morning warm-up and independently wait for each motor; recheck manual override before opening.",
-            "previous_change": null
-          }
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Open living-room main and sheer curtains at sunrise or 06:30 local time, whichever is later. Preserve the manual override, RF-first helper, independent Wi-Fi fallback, stable identity and other schedules."
       }
     },
     {
@@ -2066,39 +2098,25 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "00585cf07159bdfcfcf0b5111fd967bfff91cbda4a663d7ad6678ec9cafb8a5e",
+      "behavior_sha256": "fe92eee160c650605d7f7aaa72b209597ea85da128b567287de47914d321b3bd",
       "references": [
+        "automation.open_curtains_in_the_morning",
         "cover.dining_curtains_l",
         "cover.kitchen_curtains_l",
         "cover.open_cover",
-        "cover.studio_curtains",
         "input_boolean.curtains_sticky",
+        "input_boolean.dining_room_sticky",
+        "input_boolean.kitchen_sticky",
         "switch.dining_guard",
         "switch.kitchen_guard",
-        "switch.studio_guard",
         "switch.turn_off",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "d4eb53793f125d569d4372ec385cdfe41f0ef3856d67434d92f5d60e53ccae16",
       "behavior_change": {
-        "date": "2026-10-12",
-        "reason": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback.",
-        "previous_change": {
-          "date": "2026-10-10",
-          "reason": "Replace Studio guard 1 with the canonical ESPHome Studio guard relay; retain all timing, conditions, curtain actions, and other power guards.",
-          "previous_change": {
-            "date": "2026-10-10",
-            "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Replace the retired Dining guard 3 with the verified ESPHome Dining guard for curtain power. Preserve schedules, conditions, delays and all other actions.",
-              "previous_change": {
-                "date": "2026-10-07",
-                "reason": "Wait until sunrise or 06:35, whichever is later, for kitchen/dining morning curtains; retain the manual override, original power and Wi-Fi sequence, and add the same noon cutoff as the living-room schedule."
-              }
-            }
-          }
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback."
       }
     },
     {
@@ -2120,7 +2138,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "2d769919bfdecffb1f025f3709be94239ff32635ec18922c50148f2509842410",
+      "behavior_sha256": "d49f08f3eaeb836f62e9361ba1c0603d3b248d3bf450cb313387e6774b294572",
       "references": [
         "binary_sensor.eero_attic",
         "binary_sensor.eero_bedroom",
@@ -2135,7 +2153,11 @@
         "script.notify_mqtt"
       ],
       "imported_behavior_sha256": "56621ba7a495ff5d60e65d2140db840a05c1dce33844e2eeb40687a20ceed4e9",
-      "behavior_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      "behavior_change": {
+        "date": "2026-11-04",
+        "reason": "Retire native LG/webOS popup delivery in favor of OTTplay. Preserve other notification destinations, MQTT, triggers, conditions and entity identities; retain the former LG action as comments.",
+        "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      }
     },
     {
       "order": 80,
@@ -2260,7 +2282,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "fa83fdba645b4bd4cba6545eaba70d392ba5734567db090aa5f715faaf0b88db",
+      "behavior_sha256": "d4583172470bb0ad4f96161de5d0a9f75b4d7a85cda6d7e1cf1111ffedf35709",
       "references": [
         "binary_sensor.rf_porch_one_motion",
         "binary_sensor.rf_porch_two_motion",
@@ -2272,8 +2294,12 @@
       ],
       "imported_behavior_sha256": "59f7186bec14517502968fa1cd72a87acc2485dbf716cf192424ecd5a3c8e147",
       "behavior_change": {
-        "date": "2026-09-28",
-        "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards."
+        "date": "2026-10-20",
+        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "previous_change": {
+          "date": "2026-09-28",
+          "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards."
+        }
       }
     },
     {
@@ -2337,11 +2363,16 @@
         "action",
         "mode"
       ],
-      "behavior_sha256": "50e5b4d7bf4219b67951c324f757c7a1ac5a96a246ddb83bdad1058fc5f14393",
+      "behavior_sha256": "4a2ddd5b4de7cacfac1e4ac17a6b0459100b5697475b321941bea5a57f76e6db",
       "references": [
+        "input_boolean.dining_room_sticky",
+        "input_boolean.kitchen_sticky",
+        "input_boolean.living_room_sticky",
+        "input_boolean.lobby_sticky",
         "input_boolean.modern_self_consuming",
         "light.dining_lights_dimmer_l",
         "light.garage",
+        "python_script.select_devices",
         "script.notify_mqtt",
         "sensor.battery_w",
         "sensor.home_123_1s",
@@ -2349,43 +2380,15 @@
         "switch.bath_fan_1st_floor",
         "switch.dining_wall_light_2",
         "switch.garage_floodlight",
-        "switch.switch06",
         "switch.living_room_light_l",
+        "switch.switch06",
         "switch.tea_table"
       ],
       "imported_behavior_sha256": "6b299089446f3d173d6b76eb3ad5ca9be4119f3983c69f9af5ea3e8ee93010e2",
       "behavior_change": {
-        "date": "2026-10-11",
-        "reason": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2.",
-        "previous_change": {
-          "date": "2026-10-11",
-          "reason": "Rename the existing iNewSwitch outlet to s6 after its ESPHome update. Preserve the 750 W load estimate, triggers, guards, delays, actions and automation identities.",
-          "previous_change": {
-            "date": "2026-10-10",
-            "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Rename the converted Workdesk outlet to Air purifier living. Preserve the235W map value, all control logic, thresholds, delays, guards and unrelated targets.",
-              "previous_change": {
-                "date": "2026-10-10",
-                "reason": "Remove only the former Studio lamp from shared shutdown/load-selection rules after its move to Dining Arc lamp; preserve all other behavior.",
-                "previous_change": {
-                  "date": "2026-10-10",
-                  "reason": "Remove the retired Playpen small-heater outlet from the shared load selector or charger guard; preserve all remaining targets, thresholds, delays, and actions. Bath2 is not a replacement heater.",
-                  "previous_change": {
-                    "date": "2026-09-29",
-                    "reason": "Light shutdown omits the turn-on-only brightness field; independently selected light/switch actions continue after recoverable device errors. Selection, thresholds, action order, enable guard and timing are unchanged.",
-                    "previous_change": {
-                      "date": "2026-09-24",
-                      "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
-                      "previous_change": "2026-09-22 runtime resilience audit"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2."
       }
     },
     {
@@ -2558,8 +2561,10 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "18e0838d11776840304e4d888da9ee2e760d3be738dc5ba629147f9eb2c37235",
+      "behavior_sha256": "3dc4e48980a75c52a48fe7994633adda77c17bf8e0225e3cd434b88c813ebc60",
       "references": [
+        "automation.power_below_ten_5",
+        "input_boolean.kitchen_sticky",
         "input_boolean.self_consuming",
         "script.notify",
         "sensor.home_123_1s",
@@ -2571,25 +2576,9 @@
       ],
       "imported_behavior_sha256": "91185ae33c5ef71ba5a606e5fce80558bea4efe5b343e44e1bcfb0751867ee24",
       "behavior_change": {
-        "date": "2026-10-11",
-        "reason": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2.",
-        "previous_change": {
-          "date": "2026-10-11",
-          "reason": "Rename the existing iNewSwitch outlet to s6 after its ESPHome update. Preserve the 750 W load estimate, triggers, guards, delays, actions and automation identities.",
-          "previous_change": {
-            "date": "2026-10-10",
-            "reason": "The first KMC now supplies Moen Flo monitor power, pump power enable and Laundry. Remove its old lighting actions without substituting new power controls; update notification-only references. Preserve all other actions, guards and timing.",
-            "previous_change": {
-              "date": "2026-10-10",
-              "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
-              "previous_change": {
-                "date": "2026-10-10",
-                "reason": "Rename the converted Workdesk outlet to Air purifier living. Preserve the235W map value, all control logic, thresholds, delays, guards and unrelated targets.",
-                "previous_change": "2026-09-22 runtime resilience audit"
-              }
-            }
-          }
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2."
       }
     },
     {
@@ -2802,22 +2791,26 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "c576b73a43ca0985c61c0763fe6a11fd0a40f3217c2315a92ee2bdd907cdae05",
+      "behavior_sha256": "659f974c79e2b58d56702daf515a19694e4119c498322135dd6422022b801237",
       "references": [
         "notify.imac21",
         "notify.roomba",
+        "script.notify_optional",
+        "script.turn_on",
+        "script.water_flo_failover",
         "sensor.kmc_water_and_laundry_power",
         "sensor.water_cm",
-        "switch.pump_power_enable",
-        "switch.shutoff_valve",
-        "switch.turn_off",
-        "switch.turn_on"
+        "switch.pump_power_enable"
       ],
       "imported_behavior_sha256": "544d07f4268b5048007c9363e70682ab73cf0fc63c2c428e841d00789d573cae",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
-        "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        "date": "2026-11-03",
+        "reason": "Water fallback: shared ESPHome power has an independent two-minute limit; guarded Flo switching ignores missing tank level; level recovery yields to an active fallback or low pressure. Stable registry identity retained.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
+          "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        }
       }
     },
     {
@@ -2826,7 +2819,7 @@
       "source_file": "automations/pump_running_more_than_a_minute.yaml",
       "source_index": 1,
       "previous_alias": "Pump running for more than 5 minutes",
-      "alias": "Water: Protect the pump after five minutes of high power",
+      "alias": "Water: Protect the pump after two minutes of high power",
       "entity_id": "automation.pump_running_for_more_than_5_minutes",
       "previous_id": null,
       "id": "ha_homelab_water_protect_the_pump_after_five_minutes_of_high_power",
@@ -2841,22 +2834,25 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "7efe88c28b1a0de346eabde24ba5e10b5760b5fc0ca5a107dc1747c60fb55807",
+      "behavior_sha256": "6d92f290c5ab5745623f80b05a2dbafcc5ccb42d29ed00e7e6ffa3de58b8a142",
       "references": [
         "notify.imac21",
         "notify.roomba",
+        "script.notify_optional",
+        "script.turn_on",
+        "script.water_flo_failover",
         "sensor.kmc_water_and_laundry_power",
-        "sensor.water_cm",
-        "switch.pump_power_enable",
-        "switch.shutoff_valve",
-        "switch.turn_off",
-        "switch.turn_on"
+        "switch.pump_power_enable"
       ],
       "imported_behavior_sha256": "79e722dcd59581cdf1452115ae79470f24b6abe72bd922d6e211896cd0bb4ebe",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
-        "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        "date": "2026-11-03",
+        "reason": "Water fallback: shared ESPHome power has an independent two-minute limit; guarded Flo switching ignores missing tank level; level recovery yields to an active fallback or low pressure. Stable registry identity retained.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
+          "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule.; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        }
       }
     },
     {
@@ -2950,25 +2946,21 @@
         "conditions",
         "action"
       ],
-      "behavior_sha256": "d1888138db59463fe3b221af4714d348b8be23073e6124845206021663104cde",
+      "behavior_sha256": "b1ddc6c9ce33fd004f1eedb06d207bdb44d31b136a062d957f235953756063a2",
       "references": [
+        "automation.turn_on_fireplace_when_motion_detected",
         "binary_sensor.rf_dinner_motion",
         "binary_sensor.rf_dinner_two_motion",
         "input_boolean.living_room_sticky",
-        "switch.dining_media_guard",
         "switch.fireplace_switch",
         "switch.living_guard2",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "28b6ba6f4e969ff4cffefa729802298ad40f68d8d8eded1689207a9aa7eeeb64",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Restore the converted Dining Media guard to dining-room motion. Run its isolated turn-on action before legacy device actions so their failures cannot block it, and continue if the media relay itself fails. Preserve existing triggers, living-room sticky guard, legacy actions and curtain behavior. The root HA package separately handles media-only evening power-off using the owner-selected Living lamp.",
-        "previous_change": {
-          "date": "2026-10-10",
-          "reason": "Remove only the retired Dining guard 2 action from the mixed motion automation. Preserve fireplace and Living guard 2 actions and do not turn on the new curtain supply from motion.",
-          "previous_change": null
-        }
+        "date": "2026-10-23",
+        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
+        "previous_change": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection."
       }
     },
     {
@@ -3010,11 +3002,11 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "1681c9a513a9551696a4676e3cd6bf50726309038d58b3d3eb6db87ee426327a",
+      "behavior_sha256": "9898a09f7a82b4c7da5c59b8e4f6193a122ae2c48907281356cac96757e1cbbd",
       "references": [
         "light.fireplace_led_ll",
         "media_player.living_room_tv_77",
-        "notify.almbpo",
+        "notify.household_laptop",
         "notify.imac21",
         "notify.roomba",
         "notify.send_message",
@@ -3022,7 +3014,6 @@
         "switch.attic_dehumidifier_l",
         "switch.audio_system_hall",
         "switch.audiosystem_l",
-        "switch.bath2",
         "switch.bathroom_warmer",
         "switch.clock_l",
         "switch.fireplace_led_ll",
@@ -3044,42 +3035,50 @@
       ],
       "imported_behavior_sha256": "3f605d602119655411ec1c9ab9f03f55a2ab98f1bb022df0113d7311c984a2c8",
       "behavior_change": {
-        "date": "2026-10-11",
-        "reason": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2.",
+        "date": "2026-11-04",
+        "reason": "Retire native LG/webOS popup delivery in favor of OTTplay. Preserve other notification destinations, MQTT, triggers, conditions and entity identities; retain the former LG action as comments.",
         "previous_change": {
-          "date": "2026-10-11",
-          "reason": "Retire the disconnected Sockets behind fireplace two device and its two switch-as-light helpers. Remove only their shutdown actions and notification trigger entries; preserve other targets, schedules and automation identities.",
+          "date": "2026-10-24",
+          "reason": "Use the Bath 2 native light facade for automatic control; exclude the underlying relay and light from switch screen notifications.",
           "previous_change": {
             "date": "2026-10-11",
-            "reason": "Rename the existing iNewSwitch outlet to s6 after its ESPHome update. Preserve the 750 W load estimate, triggers, guards, delays, actions and automation identities.",
+            "reason": "Rename the existing s6 hardware to Switch06. Preserve schedules, guards, action order, automation identities and the 750 W load estimate. The Air Purifier Living role remains on its canonical ID after transfer to KMC outlet 2.",
             "previous_change": {
-              "date": "2026-10-10",
-              "reason": "The first KMC now supplies Moen Flo monitor power, pump power enable and Laundry. Remove its old lighting actions without substituting new power controls; update notification-only references. Preserve all other actions, guards and timing.",
+              "date": "2026-10-11",
+              "reason": "Retire the disconnected Sockets behind fireplace two device and its two switch-as-light helpers. Remove only their shutdown actions and notification trigger entries; preserve other targets, schedules and automation identities.",
               "previous_change": {
-                "date": "2026-10-10",
-                "reason": "Follow the owner-assigned Recliner role on the second KMC first physical output; preserve the already-live Flare mapping from the first KMC migration. Keep all other notification targets, triggers, conditions and delivery behavior unchanged. Old standalone roles remain registered as Switch01\u201303 and are not control targets.",
+                "date": "2026-10-11",
+                "reason": "Rename the existing iNewSwitch outlet to s6 after its ESPHome update. Preserve the 750 W load estimate, triggers, guards, delays, actions and automation identities.",
                 "previous_change": {
                   "date": "2026-10-10",
-                  "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
+                  "reason": "The first KMC now supplies Moen Flo monitor power, pump power enable and Laundry. Remove its old lighting actions without substituting new power controls; update notification-only references. Preserve all other actions, guards and timing.",
                   "previous_change": {
                     "date": "2026-10-10",
-                    "reason": "Use the converted Bathroom warmer ESPHome relay. Preserve the one-minute off timer, sticky override, existing notification actions, and unrelated targets.",
+                    "reason": "Follow the owner-assigned Recliner role on the second KMC first physical output; preserve the already-live Flare mapping from the first KMC migration. Keep all other notification targets, triggers, conditions and delivery behavior unchanged. Old standalone roles remain registered as Switch01–03 and are not control targets.",
                     "previous_change": {
                       "date": "2026-10-10",
-                      "reason": "Retarget the converted bedroom lamp outlet as Living lamp; retain the existing global shutdown and notification behavior.",
+                      "reason": "Align active consumers with the verified kitchen ESPHome outlets and new garage power/floodlight entities. Preserve all guards, delays and other targets; keep the 35 W tea-table and 108 W floodlight estimates. The old garage entities remain registered and enabled.",
                       "previous_change": {
                         "date": "2026-10-10",
-                        "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome Mishka guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
+                        "reason": "Use the converted Bathroom warmer ESPHome relay. Preserve the one-minute off timer, sticky override, existing notification actions, and unrelated targets.",
                         "previous_change": {
                           "date": "2026-10-10",
-                          "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
+                          "reason": "Retarget the converted bedroom lamp outlet as Living lamp; retain the existing global shutdown and notification behavior.",
                           "previous_change": {
-                            "date": "2026-09-26",
-                            "reason": "Label routine light/switch state reports for browser delivery without the Vitaly iPhone copy. Preserve triggers and other destinations.",
+                            "date": "2026-10-10",
+                            "reason": "Replace retired Laser and Kitchen guard 1 with canonical ESPHome room guard and Kitchen guard. Preserve schedules, guards, delays, action order, and unrelated targets.",
                             "previous_change": {
-                              "date": "2026-09-24",
-                              "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
-                              "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule. Owner retired LocalTuya TV on 2026-09-23: remove its power-state guard or notification trigger; keep other conditions and actions."
+                              "date": "2026-10-10",
+                              "reason": "Replace the Bathroom Two Tuya light target with the Bath2 ESPHome relay and matching switch service. Preserve schedules, motion guards, manual override and stable automation identities.",
+                              "previous_change": {
+                                "date": "2026-09-26",
+                                "reason": "Label routine light/switch state reports for browser delivery without the Vitaly iPhone copy. Preserve triggers and other destinations.",
+                                "previous_change": {
+                                  "date": "2026-09-24",
+                                  "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged.",
+                                  "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule. Owner retired LocalTuya TV on 2026-09-23: remove its power-state guard or notification trigger; keep other conditions and actions."
+                                }
+                              }
                             }
                           }
                         }
@@ -3111,7 +3110,7 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "bfd0bd8e0aec60d0f1364346ca3013b1f3ba4e8e3e97d879f2c1014446ad6578",
+      "behavior_sha256": "1943df020fc2b83c3b8b870ed77f03a9cd0c0c489a57da64cdae46a1dd6db409",
       "references": [
         "cover.bedroom_curtains_l",
         "cover.dining_curtains_l",
@@ -3121,13 +3120,17 @@
         "cover.mishka_curtains_one_l",
         "cover.mishka_curtains_two_l",
         "media_player.living_room_tv_77",
-        "notify.almbpo",
+        "notify.household_laptop",
         "notify.imac21",
         "notify.roomba",
         "notify.send_message"
       ],
       "imported_behavior_sha256": "62f9c7fc453c28f72cd0cd248803bb220f80c324e0d829415301e499f462f9c4",
-      "behavior_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      "behavior_change": {
+        "date": "2026-11-04",
+        "reason": "Retire native LG/webOS popup delivery in favor of OTTplay. Preserve other notification destinations, MQTT, triggers, conditions and entity identities; retain the former LG action as comments.",
+        "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      }
     },
     {
       "order": 114,
@@ -3147,7 +3150,7 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "b81469a7b197a4a9112110a4a13057b336646d3c938a58589317c5fb0ab2f7a3",
+      "behavior_sha256": "134be0a9fc4e36b13d296ef4b8039b88db9785bfeb81bce7b02796a039e926c5",
       "references": [
         "cover.bedroom_curtains_l",
         "cover.dining_curtains_l",
@@ -3157,13 +3160,17 @@
         "cover.mishka_curtains_one_l",
         "cover.mishka_curtains_two_l",
         "media_player.living_room_tv_77",
-        "notify.almbpo",
+        "notify.household_laptop",
         "notify.imac21",
         "notify.roomba",
         "notify.send_message"
       ],
       "imported_behavior_sha256": "09a17c6a867513b92784a63d28de6765c7c20195b6c5b7b971bb1c814f2c0127",
-      "behavior_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      "behavior_change": {
+        "date": "2026-11-04",
+        "reason": "Retire native LG/webOS popup delivery in favor of OTTplay. Preserve other notification destinations, MQTT, triggers, conditions and entity identities; retain the former LG action as comments.",
+        "previous_change": "2026-09-22 runtime resilience audit Add one explicit Chrome copy through the shared optional notification helper, preserving existing triggers, guards and recipients; mailbox uses its dedicated browser rule."
+      }
     },
     {
       "order": 115,
@@ -3177,7 +3184,7 @@
       "id": "ha_homelab_heating_lower_a_sustained_high_thermostat_setpoint",
       "previous_metadata": {
         "alias": "Thermostat Temperature Control",
-        "description": "Lower thermostat temperature as it stays above 19\u00b0C for 6 minutes.",
+        "description": "Lower thermostat temperature as it stays above 19°C for 6 minutes.",
         "mode": "single"
       },
       "previous_top_level_keys": [
@@ -3205,7 +3212,7 @@
       "id": "ha_homelab_heating_reduce_the_setpoint_after_prolonged_heating",
       "previous_metadata": {
         "alias": "Decrease Thermostat Temperature Gradually",
-        "description": "Furnace is heating for more than 5 minutes, reducing temperature by 1\u00b0C with a cooldown period",
+        "description": "Furnace is heating for more than 5 minutes, reducing temperature by 1°C with a cooldown period",
         "mode": "single"
       },
       "previous_top_level_keys": [
@@ -3247,10 +3254,10 @@
         "trigger",
         "action"
       ],
-      "behavior_sha256": "5ae0196c6dc698c780f77f3a70d8abf1d0863e9897ef180061f213b67703ca93",
+      "behavior_sha256": "c5f95651c2f15d119fe2eaf6cba116a10d5588ada67547da538e7b3cf951dd89",
       "references": [],
       "imported_behavior_sha256": "4b78141fbb0b0866a7fb023e6519a4e6f248c960d87c9d0606a052f67a752fe6",
-      "behavior_change": "2026-10-06: suppress periodic Venus full-tree republishing, refresh the two expiring safety inputs with exact reads, and bootstrap on Home Assistant MQTT birth; skip overlapping periodic ticks to reserve a bounded queue slot for connection bootstrap."
+      "behavior_change": "2026-10-06: suppress periodic Venus full-tree republishing, refresh the two expiring safety inputs with exact reads, and bootstrap on Home Assistant MQTT birth; skip overlapping periodic ticks to reserve a bounded queue slot for connection bootstrap. 2026-10-16: use an explicitly synthetic example device identifier; preserve the installed binding in an external deployment override. 2026-11-25: the keepalive rule no longer pins the VE.Bus device instance; the grid input is read by the root package that follows the instance the inverter announces."
     },
     {
       "order": 119,
@@ -3407,7 +3414,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "72fc83ffe189a401b56bd62f12a66f5e87f54ee91acd1d56c9d559309d04bcfd",
+      "behavior_sha256": "baa33f134f7c11fc5e23bab15ce952a836b6f1a62ff914ce3875df1030a90876",
       "references": [
         "script.notify",
         "sensor.heater_one_energy_power",
@@ -3420,7 +3427,7 @@
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "dda42502a66bbbd329cec944566d5e8ecf4c324d247beaafa459325710448707",
-      "behavior_change": "2026-09-22 runtime resilience audit; 2026-10-10: replace the former Old lamp relay with MPPT fan; preserve all solar thresholds, timers, conditions, Heater Three actions and notifications."
+      "behavior_change": "2026-09-22 runtime resilience audit; 2026-10-10: replace the former Old lamp relay with MPPT fan; preserve all solar thresholds, timers, conditions, Heater Three actions and notifications. 2026-11-05: suppress optional spoken device copies only; retain desktop notifications and all power-control behavior."
     },
     {
       "order": 124,
@@ -3443,7 +3450,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "3e146a94f184c0440c918f4b6e3788043e4078bab924e05888793d27eafb871e",
+      "behavior_sha256": "72aa040330d8c59cd3cd06f1f0f0583fabd6e9e420a48260e135a602d3e6e82a",
       "references": [
         "script.notify",
         "sensor.heater_one_energy_power",
@@ -3456,7 +3463,7 @@
         "switch.turn_off"
       ],
       "imported_behavior_sha256": "1e35e1fc16ec4cbbf23ed404f365e371c69ec96f5464d62241e13f973ed5f51e",
-      "behavior_change": "2026-09-22 runtime resilience audit; 2026-10-10: replace the former Old lamp relay with MPPT fan; preserve all solar thresholds, timers, conditions, Heater Three actions and notifications."
+      "behavior_change": "2026-09-22 runtime resilience audit; 2026-10-10: replace the former Old lamp relay with MPPT fan; preserve all solar thresholds, timers, conditions, Heater Three actions and notifications. 2026-11-05: suppress optional spoken device copies only; retain desktop notifications and all power-control behavior."
     },
     {
       "order": 125,
@@ -3612,20 +3619,26 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "a69f07594489a292321f17d4f57da268b41e1c3f1714550a8316a496e4441778",
+      "behavior_sha256": "8c9ed2f25dccdaa76d0713b6b854cb20bb91969431ca5e2824e800af5140a331",
       "references": [
         "script.notifymax",
+        "script.turn_on",
+        "script.water_flo_failover",
+        "script.water_valve_after_pump",
         "sensor.water_cm",
+        "sensor.water_pressure_psi",
         "switch.pump_power_enable",
-        "switch.shutoff_valve",
-        "switch.turn_off",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "6591813646302a95ff021952d14e4d3288fefae1108dbe4421291201f6f89587",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
-        "previous_change": "2026-09-22 runtime resilience audit; 2026-09-28 owner-approved 26/27 cm water-level thresholds and matching notification text; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        "date": "2026-11-03",
+        "reason": "Water fallback: shared ESPHome power has an independent two-minute limit; guarded Flo switching ignores missing tank level; level recovery yields to an active fallback or low pressure. Stable registry identity retained.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Owner moved pump control to first-KMC Pump Power Enable and explicitly chose its uncalibrated shared total power meter for both enabled protections. Retain 700 W, three/five-minute windows, all water-level guards, valve requests, delays and notifications. The meter includes all three outputs; it is not pump-only.",
+          "previous_change": "2026-09-22 runtime resilience audit; 2026-09-28 owner-approved 26/27 cm water-level thresholds and matching notification text; 2026-09-29 bounded event-driven Flo recovery for explicit valve commands, with current water/pump guards and no pump retries"
+        }
       }
     },
     {
@@ -3685,6 +3698,11 @@
       "file": "archive/knob.yaml.disabled",
       "source_file": "automations/knob.yaml",
       "reason": "mapping ignored by merge-list include"
+    },
+    {
+      "file": "archive/069_lighting_clear_manual_overrides_each_morning.yaml.disabled",
+      "source_file": "automations/morning_sticky_reset.yaml",
+      "reason": "Room Sticky is an explicit user override and must persist until changed by the owner; retire the 06:15 reset."
     }
   ],
   "retired_automations": [
@@ -4427,6 +4445,47 @@
       "retirement": {
         "date": "2026-09-24",
         "reason": "Owner retired the unused Postbox sensor and its mailbox notifications and indicator actions."
+      }
+    },
+    {
+      "order": 69,
+      "file": "config/069_lighting_clear_manual_overrides_each_morning.yaml",
+      "source_file": "automations/morning_sticky_reset.yaml",
+      "source_index": 0,
+      "previous_alias": "Morning sticky reset",
+      "alias": "Lighting: Clear manual overrides each morning",
+      "entity_id": "automation.morning_sticky_reset",
+      "previous_id": null,
+      "id": "ha_homelab_lighting_clear_manual_overrides_each_morning",
+      "previous_metadata": {
+        "alias": "Morning sticky reset"
+      },
+      "previous_top_level_keys": [
+        "alias",
+        "trigger",
+        "action"
+      ],
+      "behavior_sha256": "e0b50b8312b958bf7bb09dfc2fc7eca469de99a9619ee628ad59843f9a90bfb3",
+      "references": [
+        "input_boolean.bathroom_sticky",
+        "input_boolean.bedroom_sticky",
+        "input_boolean.dining_room_sticky",
+        "input_boolean.hallway_sticky",
+        "input_boolean.kitchen_sticky",
+        "input_boolean.living_room_sticky",
+        "input_boolean.lobby_sticky",
+        "input_boolean.mishka_room_sticky",
+        "input_boolean.porch_sticky",
+        "input_boolean.turn_off"
+      ],
+      "imported_behavior_sha256": "27338414c6dc134e1a8c4e38637fa1c60efd496162cbbec70c345aa1c7276055",
+      "behavior_change": {
+        "date": "2026-09-24",
+        "reason": "2026-09-24: repair six confirmed entity-name references using the live registry; remove only the nonexistent tiny-garland switch duplicate where its light entity is already retained. Trigger schedules, delays, guards, service payloads and stable IDs are otherwise unchanged."
+      },
+      "retirement": {
+        "date": "2026-10-23",
+        "reason": "Room Sticky is an explicit user override and must persist until changed by the owner; retire the 06:15 reset."
       }
     },
     {
