@@ -58,6 +58,11 @@ def load_rule(rule_id):
     return next(rule for rule in load_package()['automation'] if rule['id'] == rule_id)
 
 
+def discovery_publishes(rule):
+    return [step for action in rule['actions'] for step in action['then']
+            if step.get('service') == 'mqtt.publish']
+
+
 class StructureTest(unittest.TestCase):
     def test_static_mqtt_configuration_no_longer_defines_the_ppv_entities(self):
         mqtt = json.dumps(yaml.safe_load((ROOT / 'config/mqtt.yaml').read_text()))
@@ -78,12 +83,20 @@ class StructureTest(unittest.TestCase):
             self.assertNotIn('initial', helper)
 
     def test_discovery_is_retained_read_only_and_complete(self):
-        rule = load_rule(DISCOVERY_ID)
-        publishes = [step['data'] for option in rule['actions'][0]['choose']
-                     for step in option['sequence'] if step.get('service') == 'mqtt.publish']
+        publishes = [step['data'] for step in discovery_publishes(load_rule(DISCOVERY_ID))]
         self.assertEqual([publish['topic'] for publish in publishes], DISCOVERY_TOPICS)
         self.assertTrue(all(publish['retain'] is True for publish in publishes))
         self.assertNotIn('/W/', json.dumps([publish['topic'] for publish in publishes]))
+
+    def test_every_slot_has_its_own_action_instead_of_one_choose(self):
+        # choose runs the first matching option only, so a choose here publishes
+        # ppv1 alone. Each slot needs its own if action to publish all three.
+        rule = load_rule(DISCOVERY_ID)
+        self.assertNotIn('choose', json.dumps(rule['actions']))
+        self.assertEqual(len(rule['actions']), 3)
+        for action in rule['actions']:
+            self.assertEqual(set(action), {'if', 'then'})
+            self.assertEqual(len(discovery_publishes({'actions': [action]})), 3)
 
     def test_learning_writes_the_helper_of_the_matched_slot(self):
         rule = load_rule(LEARN_ID)
@@ -124,11 +137,11 @@ class TemplateTest(unittest.IsolatedAsyncioTestCase):
         rule = load_rule(DISCOVERY_ID)
         values = self.render_variables(rule, {})
         rendered = []
-        for option in rule['actions'][0]['choose']:
-            condition = option['conditions'][0]['value_template']
+        for action in rule['actions']:
+            condition = action['if'][0]['value_template']
             if not Template(condition, self.hass).async_render(values):
                 continue
-            for step in option['sequence']:
+            for step in action['then']:
                 data = step['data']
                 rendered.append((data['topic'],
                                  json.loads(Template(data['payload'], self.hass)
@@ -171,6 +184,23 @@ class TemplateTest(unittest.IsolatedAsyncioTestCase):
             payload = received[f'homeassistant/sensor/{object_id}/config']
             self.assertEqual((payload['unique_id'], payload['default_entity_id']),
                              (unique_id, entity_id))
+
+    async def test_all_three_helpers_publish_nine_discoveries(self):
+        bases = {
+            'ppv1': 'victron/N/b827ebea1ece/solarcharger/290',
+            'ppv2': 'victron/N/b827ebea1ece/solarcharger/291',
+            'ppv3': 'victron/N/b827ebea1ece/solarcharger/292',
+        }
+        actions = load_rule(DISCOVERY_ID)['actions']
+        self.assertEqual([sorted(action) for action in actions], [['if', 'then']] * 3)
+        received = dict(self.option_payloads(bases))
+        self.assertEqual(len(received), 9)
+        self.assertEqual(list(received), DISCOVERY_TOPICS)
+        for slot, base in bases.items():
+            with self.subTest(slot=slot):
+                self.assertEqual(
+                    received[f'homeassistant/sensor/{slot}_w/config']['state_topic'],
+                    f'{base}/Yield/Power')
 
     async def test_discovery_follows_the_learned_instance(self):
         received = dict(self.option_payloads({
