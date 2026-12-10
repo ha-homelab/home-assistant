@@ -7,6 +7,7 @@ when this suite runs in the pinned HA image; the other checks also run in CI.
 
 from copy import deepcopy
 from fnmatch import fnmatchcase
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -20,6 +21,8 @@ with patch.object(sys, "path", [str(ROOT / "tools"), *sys.path]):
 try:
     from homeassistant.helpers.entityfilter import INCLUDE_EXCLUDE_FILTER_SCHEMA
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     INCLUDE_EXCLUDE_FILTER_SCHEMA = None
 
 

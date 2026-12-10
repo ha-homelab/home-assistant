@@ -1,4 +1,5 @@
 """Render the actual office templates with HA states, without device I/O."""
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,6 +9,8 @@ try:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.template import Template
 except ImportError:
+    if os.environ.get("REQUIRE_HA_RUNTIME") == "1":
+        raise
     HA_AVAILABLE = False
 else:
     HA_AVAILABLE = True

@@ -9,6 +9,8 @@ import unittest
 try:
     from aiohttp import web
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     web = None
 
 ROOT = Path(os.environ.get('RESILIENCE_TEST_ROOT', Path(__file__).resolve().parents[1]))

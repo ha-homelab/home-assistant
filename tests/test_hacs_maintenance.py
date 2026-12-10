@@ -22,6 +22,8 @@ from unittest.mock import patch
 try:
     import_module("homeassistant")
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     HA_AVAILABLE = False
 else:
     import yaml

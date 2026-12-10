@@ -169,7 +169,7 @@ jobs:
       - name: Verify Recorder protection and selective retention boundaries
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -177,7 +177,7 @@ jobs:
       - name: Render office curtain connection and position templates
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -193,7 +193,7 @@ jobs:
       - name: Execute maintenance scenarios in the deployed HA image
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -273,7 +273,7 @@ jobs:
       - name: Execute cooktop notification scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -289,7 +289,7 @@ jobs:
       - name: Execute camera snapshot preservation scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -297,7 +297,7 @@ jobs:
       - name: Execute bounded Ring video readiness scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -305,7 +305,7 @@ jobs:
       - name: Execute notification frame cache reuse scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -333,7 +333,7 @@ jobs:
       - name: Execute Roomba network recovery scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
@@ -357,7 +357,7 @@ jobs:
       - name: Execute Echo Plex queue reuse scenarios
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-
-          docker run --rm --network none --read-only --tmpfs /tmp:rw --mount
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1 --mount
           "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
