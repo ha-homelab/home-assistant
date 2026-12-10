@@ -100,142 +100,141 @@ automation:
       kwh_template: >-
         {% raw %}{{ value_json.value|float(0)|round(4) }}{% endraw %}
     actions:
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: >-
-                  {{ ppv1 not in ['unknown', 'unavailable', '']
-                     and ppv1.startswith('victron/N/')
-                     and '/solarcharger/' in ppv1 }}
-            sequence:
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv1_w/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv1_w',
-                         'unique_id': 'ppv1_w',
-                         'default_entity_id': 'sensor.ppv1_w',
-                         'device_class': 'power',
-                         'state_topic': ppv1 ~ '/Yield/Power',
-                         'value_template': w_template,
-                         'unit_of_measurement': 'W',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv1_c/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv1_c',
-                         'unique_id': 'ppv1_c',
-                         'default_entity_id': 'sensor.ppv1_c',
-                         'device_class': 'current',
-                         'state_topic': ppv1 ~ '/Dc/0/Current',
-                         'value_template': c_template,
-                         'unit_of_measurement': 'A',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv1_kwh/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv1_kwh',
-                         'unique_id': 'ppv1_kwh',
-                         'default_entity_id': 'sensor.ppv1_kwh',
-                         'device_class': 'energy',
-                         'state_topic': ppv1 ~ '/History/Daily/0/Yield',
-                         'value_template': kwh_template,
-                         'unit_of_measurement': 'kWh',
-                         'icon': 'mdi:solar-power'} | tojson }}
-          - conditions:
-              - condition: template
-                value_template: >-
-                  {{ ppv2 not in ['unknown', 'unavailable', '']
-                     and ppv2.startswith('victron/N/')
-                     and '/solarcharger/' in ppv2 }}
-            sequence:
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv2_w/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv2_w',
-                         'unique_id': 'ppv2_w',
-                         'default_entity_id': 'sensor.ppv2_w',
-                         'device_class': 'power',
-                         'state_topic': ppv2 ~ '/Yield/Power',
-                         'value_template': w_template,
-                         'unit_of_measurement': 'W',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv2_c/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv2_c',
-                         'unique_id': 'ppv2_c',
-                         'default_entity_id': 'sensor.ppv2_c',
-                         'device_class': 'current',
-                         'state_topic': ppv2 ~ '/Dc/0/Current',
-                         'value_template': c_template,
-                         'unit_of_measurement': 'A',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv2_kwh/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv2_kwh',
-                         'unique_id': 'ppv2_kwh',
-                         'default_entity_id': 'sensor.ppv2_kwh',
-                         'device_class': 'energy',
-                         'state_topic': ppv2 ~ '/History/Daily/0/Yield',
-                         'value_template': kwh_template,
-                         'unit_of_measurement': 'kWh',
-                         'icon': 'mdi:solar-power'} | tojson }}
-          - conditions:
-              - condition: template
-                value_template: >-
-                  {{ ppv3 not in ['unknown', 'unavailable', '']
-                     and ppv3.startswith('victron/N/')
-                     and '/solarcharger/' in ppv3 }}
-            sequence:
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv3_w/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv3_w',
-                         'unique_id': 'ppv3w',
-                         'default_entity_id': 'sensor.ppv3_w',
-                         'device_class': 'power',
-                         'state_topic': ppv3 ~ '/Yield/Power',
-                         'value_template': w_template,
-                         'unit_of_measurement': 'W',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv3_c/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv3_c',
-                         'unique_id': 'ppv3_c',
-                         'default_entity_id': 'sensor.ppv3_c',
-                         'device_class': 'current',
-                         'state_topic': ppv3 ~ '/Dc/0/Current',
-                         'value_template': c_template,
-                         'unit_of_measurement': 'A',
-                         'icon': 'mdi:solar-power'} | tojson }}
-              - service: mqtt.publish
-                data:
-                  topic: homeassistant/sensor/ppv3_kwh/config
-                  retain: true
-                  payload: >-
-                    {{ {'name': 'ppv3_kwh',
-                         'unique_id': 'ppv3_kwh',
-                         'default_entity_id': 'sensor.ppv3_kwh',
-                         'device_class': 'energy',
-                         'state_topic': ppv3 ~ '/History/Daily/0/Yield',
-                         'value_template': kwh_template,
-                         'unit_of_measurement': 'kWh',
-                         'icon': 'mdi:solar-power'} | tojson }}
+      - if:
+          - condition: template
+            value_template: >-
+              {{ ppv1 not in ['unknown', 'unavailable', '']
+                 and ppv1.startswith('victron/N/')
+                 and '/solarcharger/' in ppv1 }}
+        then:
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv1_w/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv1_w',
+                     'unique_id': 'ppv1_w',
+                     'default_entity_id': 'sensor.ppv1_w',
+                     'device_class': 'power',
+                     'state_topic': ppv1 ~ '/Yield/Power',
+                     'value_template': w_template,
+                     'unit_of_measurement': 'W',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv1_c/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv1_c',
+                     'unique_id': 'ppv1_c',
+                     'default_entity_id': 'sensor.ppv1_c',
+                     'device_class': 'current',
+                     'state_topic': ppv1 ~ '/Dc/0/Current',
+                     'value_template': c_template,
+                     'unit_of_measurement': 'A',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv1_kwh/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv1_kwh',
+                     'unique_id': 'ppv1_kwh',
+                     'default_entity_id': 'sensor.ppv1_kwh',
+                     'device_class': 'energy',
+                     'state_topic': ppv1 ~ '/History/Daily/0/Yield',
+                     'value_template': kwh_template,
+                     'unit_of_measurement': 'kWh',
+                     'icon': 'mdi:solar-power'} | tojson }}
+      - if:
+          - condition: template
+            value_template: >-
+              {{ ppv2 not in ['unknown', 'unavailable', '']
+                 and ppv2.startswith('victron/N/')
+                 and '/solarcharger/' in ppv2 }}
+        then:
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv2_w/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv2_w',
+                     'unique_id': 'ppv2_w',
+                     'default_entity_id': 'sensor.ppv2_w',
+                     'device_class': 'power',
+                     'state_topic': ppv2 ~ '/Yield/Power',
+                     'value_template': w_template,
+                     'unit_of_measurement': 'W',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv2_c/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv2_c',
+                     'unique_id': 'ppv2_c',
+                     'default_entity_id': 'sensor.ppv2_c',
+                     'device_class': 'current',
+                     'state_topic': ppv2 ~ '/Dc/0/Current',
+                     'value_template': c_template,
+                     'unit_of_measurement': 'A',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv2_kwh/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv2_kwh',
+                     'unique_id': 'ppv2_kwh',
+                     'default_entity_id': 'sensor.ppv2_kwh',
+                     'device_class': 'energy',
+                     'state_topic': ppv2 ~ '/History/Daily/0/Yield',
+                     'value_template': kwh_template,
+                     'unit_of_measurement': 'kWh',
+                     'icon': 'mdi:solar-power'} | tojson }}
+      - if:
+          - condition: template
+            value_template: >-
+              {{ ppv3 not in ['unknown', 'unavailable', '']
+                 and ppv3.startswith('victron/N/')
+                 and '/solarcharger/' in ppv3 }}
+        then:
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv3_w/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv3_w',
+                     'unique_id': 'ppv3w',
+                     'default_entity_id': 'sensor.ppv3_w',
+                     'device_class': 'power',
+                     'state_topic': ppv3 ~ '/Yield/Power',
+                     'value_template': w_template,
+                     'unit_of_measurement': 'W',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv3_c/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv3_c',
+                     'unique_id': 'ppv3_c',
+                     'default_entity_id': 'sensor.ppv3_c',
+                     'device_class': 'current',
+                     'state_topic': ppv3 ~ '/Dc/0/Current',
+                     'value_template': c_template,
+                     'unit_of_measurement': 'A',
+                     'icon': 'mdi:solar-power'} | tojson }}
+          - service: mqtt.publish
+            data:
+              topic: homeassistant/sensor/ppv3_kwh/config
+              retain: true
+              payload: >-
+                {{ {'name': 'ppv3_kwh',
+                     'unique_id': 'ppv3_kwh',
+                     'default_entity_id': 'sensor.ppv3_kwh',
+                     'device_class': 'energy',
+                     'state_topic': ppv3 ~ '/History/Daily/0/Yield',
+                     'value_template': kwh_template,
+                     'unit_of_measurement': 'kWh',
+                     'icon': 'mdi:solar-power'} | tojson }}
