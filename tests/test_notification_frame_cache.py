@@ -3,12 +3,16 @@ import asyncio
 import base64
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+
+if os.environ.get('REQUIRE_HA_RUNTIME') == '1' and importlib.util.find_spec('aiohttp') is None:
+    raise ImportError('aiohttp is required when REQUIRE_HA_RUNTIME=1')
 
 
 def load(name):
