@@ -16,6 +16,8 @@ try:
     from homeassistant.setup import async_setup_component
     from homeassistant.util import dt as dt_util
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     HA_AVAILABLE = False
 else:
     HA_AVAILABLE = True

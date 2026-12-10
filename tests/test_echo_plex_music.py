@@ -13,6 +13,8 @@ try:
     from homeassistant.core import HomeAssistant, SupportsResponse
     from homeassistant.setup import async_setup_component
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     HA_AVAILABLE = False
 else:
     HA_AVAILABLE = True
