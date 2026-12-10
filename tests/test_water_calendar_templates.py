@@ -1,6 +1,7 @@
 """Exercise deployed numeric/date templates without device or network I/O."""
 import asyncio
 from datetime import date, datetime, time, timedelta, timezone
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -14,6 +15,8 @@ try:
     from homeassistant.helpers.template import Template
     from homeassistant.setup import async_setup_component
 except ImportError:
+    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
+        raise
     HA_AVAILABLE = False
 else:
     HA_AVAILABLE = True

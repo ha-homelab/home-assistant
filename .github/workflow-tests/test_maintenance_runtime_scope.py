@@ -78,6 +78,11 @@ class MaintenanceRuntimeScope(unittest.TestCase):
                 self.assertEqual(step["if"], "${{ inputs.run-maintenance-runtime }}")
                 self.assertIn("--network none --read-only", step["run"])
                 self.assertIn(
+                    "--env REQUIRE_HA_RUNTIME=1",
+                    step["run"],
+                    "Home Assistant tests must fail, not skip, without the runtime",
+                )
+                self.assertIn(
                     "ghcr.io/home-assistant/home-assistant@sha256:", step["run"]
                 )
         for step in steps:
