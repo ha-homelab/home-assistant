@@ -108,7 +108,7 @@ jobs:
       force-full: true
     permissions:
       contents: read
-      actions: write
+      actions: read
       security-events: write
   build:
     needs:
