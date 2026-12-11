@@ -72,9 +72,9 @@ class MaintenanceRuntimeScope(unittest.TestCase):
         self.assertEqual(control["type"], "boolean")
         self.assertIs(control["default"], True)
         quality = workflow("quality-gate.yml")["jobs"]
-        self.assertEqual(
-            quality["check-0"]["with"]["run-maintenance-runtime"], CALLER_CONDITION
-        )
+        # The generated caller passes no override, so the ci.yml default keeps
+        # the maintenance runtime on for every change, including prose-only ones.
+        self.assertNotIn("with", quality["check-0"])
         self.assertNotIn("if", quality["check-0"])
         self.assertNotIn("if", quality["check-1"])
         self.assertEqual(
