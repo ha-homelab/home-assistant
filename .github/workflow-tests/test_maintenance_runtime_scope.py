@@ -1,9 +1,11 @@
 """Preserve the required runtime status while skipping only proven prose changes."""
 
+import fnmatch
 import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +19,7 @@ SPEC = importlib.util.spec_from_file_location(
 )
 SCOPE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SCOPE)
+HA_IMPORT = re.compile(r"^\s*(?:from|import)\s+homeassistant\b", re.MULTILINE)
 CALLER_CONDITION = (
     "${{ needs.scope.outputs.run != 'false' || "
     "needs.scope.outputs.reason != 'documentation-only' }}"
@@ -88,6 +91,40 @@ class MaintenanceRuntimeScope(unittest.TestCase):
         for step in steps:
             if "uses" in step:
                 self.assertNotIn("if", step)
+
+    def test_every_ha_test_runs_in_the_maintenance_runtime(self):
+        """Reject a Home Assistant test that no runtime step discovers."""
+        steps = workflow("ci.yml")["jobs"]["maintenance-runtime"]["steps"]
+        patterns = []
+        runs_whole_suite = False
+        for step in steps:
+            run = step.get("run", "")
+            if "-m unittest discover -s tests" not in run:
+                continue
+            match = re.search(r"-s tests -p\s+('[^']*'|\S+)", run)
+            if match:
+                patterns.append(match.group(1).strip("'"))
+            else:
+                runs_whole_suite = True
+        self.assertTrue(patterns or runs_whole_suite)
+        ha_tests = sorted(
+            path.name
+            for path in (ROOT / "tests").glob("test_*.py")
+            if HA_IMPORT.search(path.read_text(encoding="utf-8"))
+        )
+        self.assertTrue(ha_tests, "Expected Home Assistant test modules")
+        uncovered = [
+            name
+            for name in ha_tests
+            if not runs_whole_suite
+            and not any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
+        ]
+        self.assertEqual(
+            uncovered,
+            [],
+            "These Home Assistant tests run in no maintenance-runtime step: "
+            + ", ".join(uncovered),
+        )
 
     def test_release_push_and_explicit_qualification_stay_full(self):
         release = workflow("release-pipeline.yml")["jobs"]
