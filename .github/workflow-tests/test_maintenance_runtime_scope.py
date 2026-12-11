@@ -30,6 +30,23 @@ def workflow(name):
     return yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
 
 
+def runtime_discovery():
+    """Return the -p patterns of the runtime steps and a whole-suite flag."""
+    steps = workflow("ci.yml")["jobs"]["maintenance-runtime"]["steps"]
+    patterns = []
+    runs_whole_suite = False
+    for step in steps:
+        run = step.get("run", "")
+        if "-m unittest discover -s tests" not in run:
+            continue
+        match = re.search(r"-s tests -p\s+('[^']*'|\S+)", run)
+        if match:
+            patterns.append(match.group(1).strip("'"))
+        else:
+            runs_whole_suite = True
+    return patterns, runs_whole_suite
+
+
 class MaintenanceRuntimeScope(unittest.TestCase):
     def test_required_job_and_security_validation_are_not_conditional(self):
         ci = workflow("ci.yml")
@@ -94,18 +111,7 @@ class MaintenanceRuntimeScope(unittest.TestCase):
 
     def test_every_ha_test_runs_in_the_maintenance_runtime(self):
         """Reject a Home Assistant test that no runtime step discovers."""
-        steps = workflow("ci.yml")["jobs"]["maintenance-runtime"]["steps"]
-        patterns = []
-        runs_whole_suite = False
-        for step in steps:
-            run = step.get("run", "")
-            if "-m unittest discover -s tests" not in run:
-                continue
-            match = re.search(r"-s tests -p\s+('[^']*'|\S+)", run)
-            if match:
-                patterns.append(match.group(1).strip("'"))
-            else:
-                runs_whole_suite = True
+        patterns, runs_whole_suite = runtime_discovery()
         self.assertTrue(patterns or runs_whole_suite)
         ha_tests = sorted(
             path.name
@@ -124,6 +130,23 @@ class MaintenanceRuntimeScope(unittest.TestCase):
             [],
             "These Home Assistant tests run in no maintenance-runtime step: "
             + ", ".join(uncovered),
+        )
+
+    def test_every_runtime_pattern_matches_a_test_file(self):
+        """Reject a -p pattern that no file in tests/ matches after a rename."""
+        patterns, _ = runtime_discovery()
+        self.assertTrue(patterns)
+        files = sorted(path.name for path in (ROOT / "tests").iterdir())
+        dead = [
+            pattern
+            for pattern in sorted(set(patterns))
+            if not any(fnmatch.fnmatch(name, pattern) for name in files)
+        ]
+        self.assertEqual(
+            dead,
+            [],
+            "These maintenance-runtime -p patterns match no file in tests/: "
+            + ", ".join(dead),
         )
 
     def test_release_push_and_explicit_qualification_stay_full(self):
