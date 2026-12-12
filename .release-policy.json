@@ -72,5 +72,8 @@
       "codeql.yml",
       "ci.yml"
     ]
+  },
+  "release_concurrency": {
+    "queue": "single"
   }
 }
