@@ -36,6 +36,9 @@ DEPENDENCY_WORKFLOWS = {
     'auto-approve-dependencies.yml', 'auto-merge.yml',
     DEPENDENCY_APPROVAL, DEPENDENCY_MERGE,
 }
+# Vendored toolkit workflow: the renderer owns its runner and job shape, so the
+# source/release boundary assertions stay with the workflows this repository writes.
+VENDORED_WORKFLOWS = {'toolkit-drift.yml'}
 
 
 class RunnerBoundaryTests(unittest.TestCase):
@@ -90,25 +93,29 @@ class RunnerBoundaryTests(unittest.TestCase):
         permissions = {
             'ci.yml': {'contents': 'read'},
             'codeql.yml': {'contents': 'read'},
-            'quality-gate.yml': {'contents': 'read'},
+            'quality-gate.yml': {'contents': 'read', 'actions': 'write'},
             'release-pipeline.yml': {'contents': 'read'},
             'release-build.yml': {'contents': 'read', 'actions': 'read'},
             'auto-approve.yml': {'contents': 'read', 'actions': 'read', 'pull-requests': 'write'},
+            'toolkit-drift.yml': {'contents': 'read'},
         }
         permissions.update({name: {'contents': 'read'} for name in DEPENDENCY_WORKFLOWS})
+        permissions.update({name: {'contents': 'read'} for name in VENDORED_WORKFLOWS})
         paths = list((ROOT / '.github/workflows').glob('*.yml'))
         self.assertEqual({path.name for path in paths}, set(permissions))
         calls = {
             ('quality-gate.yml', 'check-0'): './.github/workflows/ci.yml',
             ('quality-gate.yml', 'check-1'): './.github/workflows/codeql.yml',
+            ('quality-gate.yml', 'check-2'): './.github/workflows/toolkit-drift.yml',
             ('release-pipeline.yml', 'checks'): './.github/workflows/quality-gate.yml',
             ('release-pipeline.yml', 'build'): './.github/workflows/release-build.yml',
         }
         job_permissions = {
-            ('quality-gate.yml', 'check-0'): {'contents': 'read', 'actions': 'read'},
-            ('quality-gate.yml', 'check-1'): {'contents': 'read', 'actions': 'read', 'security-events': 'write'},
+            ('quality-gate.yml', 'check-0'): {'contents': 'read', 'actions': 'write'},
+            ('quality-gate.yml', 'check-1'): {'contents': 'read', 'actions': 'write', 'security-events': 'write'},
+            ('quality-gate.yml', 'check-2'): {'contents': 'read', 'actions': 'write'},
             ('codeql.yml', 'analyze'): {'contents': 'read', 'actions': 'read', 'security-events': 'write'},
-            ('release-pipeline.yml', 'checks'): {'contents': 'read', 'actions': 'read', 'security-events': 'write'},
+            ('release-pipeline.yml', 'checks'): {'contents': 'read', 'actions': 'write', 'security-events': 'write'},
             ('release-pipeline.yml', 'build'): {'contents': 'read', 'actions': 'read'},
             ('release-pipeline.yml', 'fuzz'): {'contents': 'read'},
         }
@@ -117,7 +124,7 @@ class RunnerBoundaryTests(unittest.TestCase):
         for path in paths:
             workflow = yaml.safe_load(path.read_text())
             self.assertEqual(workflow['permissions'], permissions[path.name])
-            if path.name in DEPENDENCY_WORKFLOWS:
+            if path.name in DEPENDENCY_WORKFLOWS or path.name in VENDORED_WORKFLOWS:
                 # These exact metadata workflows have separate token/runner
                 # assertions below; the six source/release workflows keep theirs.
                 continue
@@ -164,6 +171,7 @@ class RunnerBoundaryTests(unittest.TestCase):
             'release-build.yml': {'workflow_call'},
             'release-pipeline.yml': {'push', 'schedule', 'workflow_dispatch'},
             'auto-approve.yml': {'workflow_run'},
+            'toolkit-drift.yml': {'workflow_call'},
         }
         expected.update({
             'auto-approve-dependencies.yml': {'pull_request_target'},
@@ -174,7 +182,7 @@ class RunnerBoundaryTests(unittest.TestCase):
         for path in (ROOT / '.github/workflows').glob('*.yml'):
             workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
             self.assertEqual(set(workflow['on']), expected[path.name])
-            if path.name not in DEPENDENCY_WORKFLOWS:
+            if path.name not in DEPENDENCY_WORKFLOWS and path.name not in VENDORED_WORKFLOWS:
                 self.assertNotIn('pull_request_target', workflow['on'])
             if path.name == 'auto-approve.yml':
                 self.assertEqual(workflow['on']['workflow_run'], {'workflows': ['Quality gate'], 'types': ['completed']})
