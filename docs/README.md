@@ -97,7 +97,8 @@ before the details.
   [Chrome and TV notification repair](notification-repair.md).
 - [Notification frame cache](notification-frame-cache.md): the portable
   frame-validation library.
-- [SmartThings cooktop notifications](cooktop-notifications.md) and
+- [SmartThings cooktop notifications](cooktop-notifications.md),
+  [LG laundry notifications](lg-laundry-notifications.md) and
   [RuView notifications in OTTPlayer](ruview-ott-notifications.md).
 - [Home Feed Card compatibility](home-feed-card-hotfix.md) and
   [Vehicle Info Card hotfixes](vehicle-info-card-hotfix.md).
