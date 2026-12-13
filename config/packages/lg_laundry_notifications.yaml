@@ -1,0 +1,106 @@
+# LG laundry (ThinQ2, via smartthinq_sensors) - two informational notifications.
+#
+# 1. A washer or dryer cycle finished. The integration reports this through
+#    binary_sensor.washer_wash_completed / binary_sensor.dryer_dry_completed.
+#    Only a known off -> on edge counts, so a restart, a cloud reconnect or an
+#    attribute update cannot replay an old completion.
+# 2. The LG cloud stopped updating during a running cycle. The minutes-left
+#    sensors in lg_laundry_remaining_minutes.yaml set the `stale` attribute only
+#    while the machine runs and the cloud has been silent for longer than the
+#    cycle could last. The shown minutes are then a guess, so the owner is told
+#    once per silence period.
+#
+# Both rules use the shared script.notify_optional router: one Chrome delivery
+# plus the router's single Vitaly iPhone Air copy. The household mute
+# input_boolean.notifications_off applies. These are informational cloud
+# messages, not safety alarms, and they never control the appliances.
+
+automation:
+  - id: ha_homelab_lg_laundry_cycle_finished_notifications
+    alias: 'Laundry: notify when a washer or dryer cycle finishes'
+    description: >-
+      Report a finished washer or dryer cycle through the shared notification
+      router. The trigger is a known off to on edge of the LG completion
+      binary sensor, so recovery from unknown or unavailable does not replay an
+      old completion. The household mute applies.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.washer_wash_completed
+        from: 'off'
+        to: 'on'
+        id: washer
+      - trigger: state
+        entity_id: binary_sensor.dryer_dry_completed
+        from: 'off'
+        to: 'on'
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          label: "{{ 'Washing' if trigger.id == 'washer' else 'Drying' }}"
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: {{ label }} finished'
+            message: 'The {{ machine }} cycle finished.'
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_cloud_silent_notifications
+    alias: 'Laundry: notify when the LG cloud stops updating during a cycle'
+    description: >-
+      Report a stale minutes-left value once per silence period. The sensors set
+      stale only while the machine runs and the LG cloud has sent no new value
+      for longer than the remaining cycle could last. Repeated attribute updates
+      with stale still true do not send again; a later false to true edge is a
+      new silence period. The household mute applies.
+    triggers:
+      - trigger: state
+        entity_id: sensor.washer_minutes_left
+        attribute: stale
+        from: false
+        to: true
+        id: washer
+      - trigger: state
+        entity_id: sensor.dryer_minutes_left
+        attribute: stale
+        from: false
+        to: true
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          age: >-
+            {{ state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min')
+               | float(0) | round(0) | int }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: LG cloud stopped updating'
+            message: >-
+              The {{ machine }} cycle is running, but the LG cloud sent no new
+              value for {{ age }} minutes. The minutes left may be wrong.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
