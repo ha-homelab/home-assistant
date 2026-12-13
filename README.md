@@ -129,6 +129,10 @@ banner exclusion and how to restore its preserved rules without changing sensing
 aggregate cooktop state to notify Chrome and Vitaly iPhone Air, with the household
 mute and a short duplicate-suppression interval.
 
+[LG laundry notifications](docs/lg-laundry-notifications.md) report a finished
+washer or dryer cycle and a silent LG cloud during a running cycle, using the
+read-only minutes-left sensors and the same notification router.
+
 [Email configuration](docs/mail.md) describes the existing Gmail/parcel sensors
 and the Brevo SMTP notification entity, whose credentials remain outside Git.
 
