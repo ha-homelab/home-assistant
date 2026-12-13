@@ -16,36 +16,11 @@ Covered behaviour:
     edge is a new silence period,
   * startup with stale already true does not replay.
 """
-from copy import deepcopy
-import os
-from pathlib import Path
-import shutil
-import tempfile
 import unittest
 
-try:
-    from homeassistant import loader
-    from homeassistant.bootstrap import async_load_base_functionality
-    from homeassistant.components.html5.services import SERVICE_SEND_MESSAGE_SCHEMA
-    from homeassistant.config_entries import ConfigEntries
-    from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import config_validation as cv
-    from homeassistant.helpers.script import Script
-    from homeassistant.setup import async_setup_component
-    import yaml
-except ImportError:
-    if os.environ.get('REQUIRE_HA_RUNTIME') == '1':
-        raise
-    HA_AVAILABLE = False
-else:
-    HA_AVAILABLE = True
+from notification_harness import MUTE, NotificationHarnessCase
 
-ROOT = Path(os.environ.get('LG_LAUNDRY_NOTIFICATION_ROOT',
-                           Path(__file__).resolve().parents[1]))
-PACKAGE = ROOT / 'config/packages/lg_laundry_notifications.yaml'
-MUTE = 'input_boolean.notifications_off'
-VITALY = 'notify.mobile_app_als_iphone_89310'
-MARIA = 'notify.mobile_app_marias_iphone'
+PACKAGE = 'config/packages/lg_laundry_notifications.yaml'
 WASHER_DONE = 'binary_sensor.washer_wash_completed'
 DRYER_DONE = 'binary_sensor.dryer_dry_completed'
 WASHER_LEFT = 'sensor.washer_minutes_left'
@@ -54,53 +29,9 @@ FINISHED_ID = 'ha_homelab_lg_laundry_cycle_finished_notifications'
 SILENT_ID = 'ha_homelab_lg_laundry_cloud_silent_notifications'
 
 
-@unittest.skipUnless(HA_AVAILABLE, 'Home Assistant runtime is not installed')
-class LgLaundryNotificationsTest(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix='lg-laundry-notification-test-')
-        self.addCleanup(self.temp.cleanup)
-        self.hass = HomeAssistant(self.temp.name)
-        self.addAsyncCleanup(self.hass.async_stop, force=True)
-        loader.async_setup(self.hass)
-        self.hass.config_entries = ConfigEntries(self.hass, {})
-        self.hass.config.skip_pip = True
-        self.assertTrue(await async_load_base_functionality(self.hass))
-        scripts = Path(self.temp.name) / 'python_scripts'
-        scripts.mkdir()
-        shutil.copyfile(ROOT / 'config/python_scripts/notification_service_available.py',
-                        scripts / 'notification_service_available.py')
-        self.assertTrue(await async_setup_component(self.hass, 'python_script',
-                                                    {'python_script': {}}))
-        self.deliveries = []
-        self.router_calls = []
-        self.warnings = []
-        self.hass.services.async_register('html5', 'send_message', self.record,
-                                          schema=SERVICE_SEND_MESSAGE_SCHEMA)
-        for service in (VITALY, MARIA):
-            domain, name = service.split('.')
-            self.hass.services.async_register(domain, name, self.record)
-        self.hass.services.async_register('system_log', 'write', self.record)
-        package = yaml.safe_load((ROOT / 'config/packages/runtime_resilience.yaml').read_text())
-        router = package['script']['notify_optional']
-        self.router = Script(self.hass, cv.SCRIPT_SCHEMA(deepcopy(router['sequence'])),
-                             'notify_optional', 'script',
-                             script_mode=router.get('mode', 'single'),
-                             max_runs=router.get('max', 10))
-        # Observe the one caller boundary, then execute the actual shared router.
-        self.hass.services.async_register('script', 'notify_optional', self.optional)
-        self.hass.states.async_set(MUTE, 'off')
-
-    async def optional(self, call):
-        self.router_calls.append(deepcopy(dict(call.data)))
-        await self.router.async_run(dict(call.data), context=call.context)
-
-    async def record(self, call):
-        service = f'{call.domain}.{call.service}'
-        data = deepcopy(dict(call.data))
-        if service == 'system_log.write':
-            self.warnings.append(data)
-            return
-        self.deliveries.append((service, data))
+class LgLaundryNotificationsTest(NotificationHarnessCase):
+    root_env = 'LG_LAUNDRY_NOTIFICATION_ROOT'
+    temp_prefix = 'lg-laundry-notification-test-'
 
     def set_laundry(self, done='off', stale=False, age=0.0, run_state='-'):
         for entity in (WASHER_DONE, DRYER_DONE):
@@ -111,52 +42,23 @@ class LgLaundryNotificationsTest(unittest.IsolatedAsyncioTestCase):
 
     async def load(self, done='off', stale=False, age=0.0):
         self.set_laundry(done=done, stale=stale, age=age)
-        package = yaml.safe_load(PACKAGE.read_text())
-        self.assertEqual([rule['id'] for rule in package['automation']],
-                         [FINISHED_ID, SILENT_ID])
-        self.assertTrue(await async_setup_component(self.hass, 'automation', package))
-        await self.hass.async_start()
-        await self.hass.async_block_till_done()
-        automations = {state.attributes['id']: state.entity_id
-                       for state in self.hass.states.async_all('automation')}
-        self.assertEqual(set(automations), {FINISHED_ID, SILENT_ID})
-        for entity in automations.values():
-            self.assertEqual(self.hass.states.get(entity).state, 'on')
-        self.automations = automations
-
-    async def state(self, entity, value, attributes=None):
-        if value is None:
-            self.hass.states.async_remove(entity)
-        else:
-            self.hass.states.async_set(entity, value, attributes)
-        await self.hass.async_block_till_done()
+        self.automations = await self.async_start_package(self.root / PACKAGE,
+                                                          (FINISHED_ID, SILENT_ID))
 
     async def stale(self, entity, value, age):
         await self.state(entity, '0', {'stale': value, 'cloud_age_min': age,
                                        'run_state': 'Washing'})
 
-    def assert_one_delivery_pair(self, title, message):
-        self.assertEqual(self.router_calls, [{
-            'notify_service': 'html5.send_message', 'notification_category': 'laundry',
-            'notify_data': {'entity_id': 'notify.chrome', 'title': title,
-                            'message': message, 'data': {'url': '/'}}}])
-        self.assertEqual(self.deliveries, [
-            ('html5.send_message', {'entity_id': ['notify.chrome'], 'title': title,
-                                    'message': message, 'data': {'url': '/'}}),
-            (VITALY, {'title': title, 'message': message, 'data': {'url': '/'}}),
-        ])
-        self.assertFalse(any(service == MARIA for service, _ in self.deliveries))
-
     async def test_washer_completion_sends_one_chrome_and_one_phone_copy(self):
         await self.load()
         await self.state(WASHER_DONE, 'on')
-        self.assert_one_delivery_pair('Laundry: Washing finished',
+        self.assert_one_delivery_pair('laundry', 'Laundry: Washing finished',
                                       'The washer cycle finished.')
 
     async def test_dryer_completion_uses_dryer_text(self):
         await self.load()
         await self.state(DRYER_DONE, 'on')
-        self.assert_one_delivery_pair('Laundry: Drying finished',
+        self.assert_one_delivery_pair('laundry', 'Laundry: Drying finished',
                                       'The dryer cycle finished.')
 
     async def test_startup_with_completed_state_does_not_replay(self):
@@ -188,14 +90,14 @@ class LgLaundryNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.deliveries, [])
         await self.state(WASHER_DONE, 'off')
         await self.state(WASHER_DONE, 'on')
-        self.assert_one_delivery_pair('Laundry: Washing finished',
+        self.assert_one_delivery_pair('laundry', 'Laundry: Washing finished',
                                       'The washer cycle finished.')
 
     async def test_stale_edge_sends_one_alert_and_does_not_repeat(self):
         await self.load()
         await self.stale(WASHER_LEFT, True, 42.4)
         self.assert_one_delivery_pair(
-            'Laundry: LG cloud stopped updating',
+            'laundry', 'Laundry: LG cloud stopped updating',
             'The washer cycle is running, but the LG cloud sent no new value for '
             '42 minutes. The minutes left may be wrong.')
 
@@ -216,7 +118,7 @@ class LgLaundryNotificationsTest(unittest.IsolatedAsyncioTestCase):
         await self.load()
         await self.stale(DRYER_LEFT, True, 30.0)
         self.assert_one_delivery_pair(
-            'Laundry: LG cloud stopped updating',
+            'laundry', 'Laundry: LG cloud stopped updating',
             'The dryer cycle is running, but the LG cloud sent no new value for '
             '30 minutes. The minutes left may be wrong.')
 
