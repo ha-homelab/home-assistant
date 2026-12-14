@@ -1,4 +1,4 @@
-# LG laundry (ThinQ2, via smartthinq_sensors) - two informational notifications.
+# LG laundry (ThinQ2, via smartthinq_sensors) - four informational notifications.
 #
 # 1. A washer or dryer cycle finished. The integration reports this through
 #    binary_sensor.washer_wash_completed / binary_sensor.dryer_dry_completed.
@@ -9,6 +9,11 @@
 #    while the machine runs and the cloud has been silent for longer than the
 #    cycle could last. The shown minutes are then a guess, so the owner is told
 #    once per silence period.
+# 3. An appliance reported an error, with the integration's error text when it
+#    has one. A known off -> on edge only, so a reconnect cannot replay it.
+# 4. The LG cloud is silent while the machine is idle. A healthy integration
+#    refreshes cloud_age_min every 300 s, so more than 180 minutes means the
+#    cloud path itself broke and the cycle messages would never arrive.
 #
 # Both rules use the shared script.notify_optional router: one Chrome delivery
 # plus the router's single Vitaly iPhone Air copy. The household mute
@@ -98,6 +103,106 @@ automation:
             message: >-
               The {{ machine }} cycle is running, but the LG cloud sent no new
               value for {{ age }} minutes. The minutes left may be wrong.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_error_notifications
+    alias: 'Laundry: notify when an LG appliance reports an error'
+    description: >-
+      Report an appliance error through the shared notification router. The
+      integration sets binary_sensor.washer_error_state or
+      binary_sensor.dryer_error_state and exposes the text in
+      sensor.<machine>_error_message. Only a known off to on edge counts, so a
+      restart or a cloud reconnect does not replay an old error. The household
+      mute applies. This rule never clears or restarts the appliance.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.washer_error_state
+        from: 'off'
+        to: 'on'
+        id: washer
+      - trigger: state
+        entity_id: binary_sensor.dryer_error_state
+        from: 'off'
+        to: 'on'
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          detail: >-
+            {% set text = states('sensor.' ~ machine ~ '_error_message') %}
+            {{ '' if text in ['-', 'unknown', 'unavailable', 'none', ''] else ': ' ~ text }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: {{ machine | capitalize }} error'
+            message: >-
+              The {{ machine }} stopped with an error{{ detail }}.
+              Check the appliance before the load sits.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_cloud_dead_notifications
+    alias: 'Laundry: notify when the LG cloud is silent while idle'
+    description: >-
+      Report a broken LG cloud path between cycles. The minutes-left sensors
+      refresh cloud_age_min on every 300 s poll, so a value above 180 minutes on
+      an idle machine means the integration or its token stopped working. The
+      numeric_state trigger fires once when the age crosses the limit, so one
+      silence gives one message. A running machine is left to the stale rule,
+      which has a cycle-aware limit. The household mute applies.
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.washer_minutes_left
+        attribute: cloud_age_min
+        above: 180
+        id: washer
+      - trigger: numeric_state
+        entity_id: sensor.dryer_minutes_left
+        attribute: cloud_age_min
+        above: 180
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+      - condition: template
+        value_template: >-
+          {{ states('sensor.' ~ ('washer' if trigger.id == 'washer' else 'dryer') ~ '_run_state')
+             in ['Standby', 'End', 'Paused', 'Error', 'Off', '-', 'unknown',
+                 'unavailable', 'none', ''] }}
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          hours: >-
+            {{ (state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min')
+               | float(0) / 60) | round(1) }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: LG cloud is silent'
+            message: >-
+              The LG cloud sent no new {{ machine }} value for {{ hours }} hours
+              while it was idle. Cycle notifications may stop arriving.
+              Check the LG integration.
             data:
               url: /
     mode: single

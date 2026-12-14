@@ -1,7 +1,7 @@
 # LG laundry notifications
 
-`config/packages/lg_laundry_notifications.yaml` adds two informational
-notifications for the LG washer and dryer. Both are read-only: they never start,
+`config/packages/lg_laundry_notifications.yaml` adds four informational
+notifications for the LG washer and dryer. All are read-only: they never start,
 pause or stop an appliance.
 
 ## Cycle finished
@@ -30,6 +30,30 @@ Repeated attribute updates with `stale` still true do not send again. A later
 `false` to `true` edge is a new silence period. An idle machine never reports
 stale, so the rule stays quiet between cycles.
 
+## Appliance error
+
+`binary_sensor.washer_error_state` and `binary_sensor.dryer_error_state` report
+a stopped appliance. The rule fires on a known `off` to `on` edge only, so a
+restart or a cloud reconnect cannot replay an old error. The text from
+`sensor.<machine>_error_message` is added when the integration has one.
+
+> Laundry: Washer error — The washer stopped with an error: LE. Check the
+> appliance before the load sits.
+
+## LG cloud silent while idle
+
+A healthy integration refreshes the minutes-left value, and with it
+`cloud_age_min`, on every 300 s poll. More than 180 minutes of age on an idle
+machine means the cloud path itself stopped working, for example an expired
+LG token. Without this rule the failure stays silent until the next cycle never
+reports. The trigger is a numeric crossing, so one silence gives one message:
+
+> Laundry: LG cloud is silent — The LG cloud sent no new washer value for 3.2
+> hours while it was idle. Cycle notifications may stop arriving.
+
+A running machine is left to the stale rule above, which has a cycle-aware
+limit. The two rules therefore never report the same silence.
+
 ## Delivery
 
 Both rules call `script.notify_optional` once with `html5.send_message` and
@@ -42,6 +66,45 @@ critical-alert override.
 These are cloud messages, not safety alarms. A cycle that finishes while Home
 Assistant or the LG cloud is offline can be missed, and the stale alert depends
 on the same cloud path.
+
+## Dashboard card
+
+Main dashboards are managed in the Home Assistant UI, so this package ships no
+card. A minimal laundry card:
+
+```yaml
+- type: entities
+  title: Laundry
+  entities:
+    - entity: sensor.washer_minutes_left
+      name: Washer minutes left
+    - entity: sensor.washer_finish_at
+      name: Washer finish
+    - entity: sensor.dryer_minutes_left
+      name: Dryer minutes left
+    - entity: sensor.dryer_finish_at
+      name: Dryer finish
+    - entity: binary_sensor.washer_wash_completed
+    - entity: binary_sensor.dryer_dry_completed
+```
+
+`sensor.washer_minutes_left` and `sensor.dryer_minutes_left` carry `stale`,
+`cloud_age_min`, `cloud_minutes` and `run_state` as attributes, so a Markdown
+card can show a warning when `stale` is true.
+
+## Proving the countdown
+
+`tools/lg_laundry_watch.py` samples the sensors read-only (only
+`GET /api/states`) and reports, per machine, how the value moved:
+
+```sh
+HOMEASSISTANT_URL=http://homeassistant.local:8123 HOMEASSISTANT_TOKEN=... \
+  tools/lg_laundry_watch.py --interval 60 --out cycle.csv
+```
+
+Run it during a real cycle. `countdown confirmed` means the value only dropped
+while the machine ran, never rose, and so the local tick-down between the 300 s
+polls is real. The tool cannot start, pause or stop an appliance.
 
 ## Validation and deployment
 
