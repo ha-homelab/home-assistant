@@ -17,11 +17,14 @@ Covered behaviour:
   * startup with stale already true does not replay,
   * an appliance error sends the integration's error text once per off -> on
     edge, and recovery from unknown is not an error,
-  * idle cloud age above 180 minutes sends one alert per crossing, and a running
-    machine is left to the stale rule,
+  * an idle machine whose LG value is frozen sends one alert, remembered for six
+    hours, also when there was no edge because Home Assistant started late,
+    and a running machine is left to the stale rule,
   * the household mute blocks all four rules.
 """
+from datetime import datetime, timedelta, timezone
 import unittest
+from unittest.mock import patch
 
 from notification_harness import MUTE, NotificationHarnessCase
 
@@ -59,6 +62,18 @@ class LgLaundryNotificationsTest(NotificationHarnessCase):
     async def cloud(self, entity, age, run_state='Standby', stale=False):
         await self.state(entity, '0', {'stale': stale, 'cloud_age_min': age,
                                        'run_state': run_state})
+
+    async def cloud_down(self, value):
+        await self.state('binary_sensor.lg_laundry_cloud_down', value)
+
+    async def trigger(self, automation_id):
+        # automation.trigger skips conditions unless asked, and these tests must
+        # exercise them.
+        await self.hass.services.async_call(
+            'automation', 'trigger',
+            {'entity_id': self.automations[automation_id], 'skip_condition': False},
+            blocking=True)
+        await self.hass.async_block_till_done()
 
     async def error(self, machine, value, detail='-'):
         await self.state(f'sensor.{machine}_error_message', detail)
@@ -168,31 +183,52 @@ class LgLaundryNotificationsTest(NotificationHarnessCase):
                 self.assertEqual(self.router_calls, [])
                 self.assertEqual(self.deliveries, [])
 
-    async def test_idle_cloud_silence_sends_one_alert_per_crossing(self):
+    async def test_frozen_value_on_both_idle_machines_sends_one_named_alert(self):
         await self.load()
-        await self.cloud(WASHER_LEFT, 190)
+        await self.cloud(WASHER_LEFT, 500)
+        await self.cloud(DRYER_LEFT, 520)
+        await self.cloud_down('on')
+        await self.trigger(DEAD_ID)
         self.assertEqual(len(self.router_calls), 1)
         self.assertEqual(self.router_calls[0]['notify_data']['title'],
                          'Laundry: LG cloud is silent')
-        self.assertIn('no new washer value for 3.2 hours while it was idle',
-                      self.router_calls[0]['notify_data']['message'])
+        self.assertEqual(
+            self.router_calls[0]['notify_data']['message'],
+            'The LG cloud sent no new data about the washer and dryer for 8.7 hours '
+            'while idle. Cycle notifications may stop arriving. Check the LG integration.')
 
-        # Still above the limit, so no second alert for the same silence.
-        await self.cloud(WASHER_LEFT, 240)
+        # One message per silence: a later check stays quiet.
+        await self.trigger(DEAD_ID)
+        self.assertEqual(len(self.router_calls), 1)
+
+    async def test_only_the_affected_machine_is_named(self):
+        await self.load()
         await self.cloud(WASHER_LEFT, 300)
+        await self.cloud_down('on')
+        await self.trigger(DEAD_ID)
         self.assertEqual(len(self.router_calls), 1)
-
-    async def test_dryer_idle_cloud_silence_uses_dryer_text(self):
-        await self.load()
-        await self.cloud(DRYER_LEFT, 181)
-        self.assertEqual(len(self.router_calls), 1)
-        self.assertIn('no new dryer value for 3.0 hours',
+        self.assertIn('about the washer for 5.0 hours',
                       self.router_calls[0]['notify_data']['message'])
 
-    async def test_running_machine_slow_cloud_is_left_to_the_stale_rule(self):
+    async def test_alert_repeats_after_six_hours_of_silence(self):
         await self.load()
+        await self.cloud(WASHER_LEFT, 300)
+        await self.cloud_down('on')
+        await self.trigger(DEAD_ID)
+        self.assertEqual(len(self.router_calls), 1)
+        later = datetime.now(timezone.utc) + timedelta(hours=7)
+        with patch('homeassistant.util.dt.now', return_value=later):
+            await self.trigger(DEAD_ID)
+        self.assertEqual(len(self.router_calls), 2)
+
+    async def test_healthy_or_running_machine_does_not_alert(self):
+        await self.load()
+        await self.cloud(WASHER_LEFT, 30)
+        await self.cloud_down('off')
+        await self.trigger(DEAD_ID)
         await self.state('sensor.washer_run_state', 'Washing')
-        await self.cloud(WASHER_LEFT, 240, run_state='Washing')
+        await self.cloud(WASHER_LEFT, 300, run_state='Washing')
+        await self.trigger(DEAD_ID)
         self.assertEqual(self.router_calls, [])
         self.assertEqual(self.deliveries, [])
 
@@ -201,11 +237,32 @@ class LgLaundryNotificationsTest(NotificationHarnessCase):
         await self.state(MUTE, 'on')
         await self.error('washer', 'off')
         await self.error('washer', 'on', 'LE')
-        await self.cloud(WASHER_LEFT, 200)
+        await self.cloud(WASHER_LEFT, 300)
+        await self.cloud_down('on')
+        await self.trigger(DEAD_ID)
         self.assertEqual(self.router_calls, [])
         self.assertEqual(self.deliveries, [])
         await self.state(MUTE, 'off')
-        self.assertEqual(self.deliveries, [])
+        await self.trigger(DEAD_ID)
+        self.assertEqual(len(self.router_calls), 1)
+
+    async def test_finished_message_carries_time_and_program(self):
+        await self.load()
+        await self.state('sensor.washer', 'off', {
+            'end_time': '2026-12-13T21:40:00+00:00', 'current_course': 'Cotton'})
+        await self.state(WASHER_DONE, 'on')
+        self.assert_one_delivery_pair(
+            'laundry', 'Laundry: Washing finished',
+            'The washer cycle finished at 21:40. Program: Cotton.')
+
+    async def test_finished_message_falls_back_to_the_course_sensor(self):
+        await self.load()
+        await self.state('sensor.dryer', 'off', {'end_time': None, 'current_course': '-'})
+        await self.state('sensor.dryer_current_course', 'Bedding')
+        await self.state(DRYER_DONE, 'on')
+        self.assert_one_delivery_pair(
+            'laundry', 'Laundry: Drying finished',
+            'The dryer cycle finished. Program: Bedding.')
 
     async def test_completion_and_stale_are_independent(self):
         await self.load()

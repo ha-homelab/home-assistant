@@ -12,8 +12,10 @@
 # 3. An appliance reported an error, with the integration's error text when it
 #    has one. A known off -> on edge only, so a reconnect cannot replay it.
 # 4. The LG cloud is silent while the machine is idle. A healthy integration
-#    refreshes cloud_age_min every 300 s, so more than 180 minutes means the
-#    cloud path itself broke and the cycle messages would never arrive.
+#    rewrites the value every 300 s, so a frozen value on an idle machine means
+#    the cloud path itself broke and the cycle messages would never arrive.
+#    binary_sensor.lg_laundry_cloud_down carries that state; a 30-minute check
+#    reports it once per six hours, also after a restart.
 #
 # Both rules use the shared script.notify_optional router: one Chrome delivery
 # plus the router's single Vitaly iPhone Air copy. The household mute
@@ -47,6 +49,21 @@ automation:
       - variables:
           machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
           label: "{{ 'Washing' if trigger.id == 'washer' else 'Drying' }}"
+          finished: >-
+            {% set end = state_attr('sensor.' ~ machine, 'end_time') %}
+            {{ '' if end in [none, '-', 'unknown', 'unavailable', 'none', '']
+               else 'at ' ~ (as_timestamp(end) | timestamp_custom('%H:%M', true)) }}
+          course: >-
+            {% set ns = namespace(name='') %}
+            {% for candidate in [states('sensor.' ~ machine ~ '_current_course'),
+                                 state_attr('sensor.' ~ machine, 'current_course')] %}
+              {% if ns.name == '' and candidate not in [none, '-', 'unknown',
+                                                       'unavailable', 'none', ''] %}
+                {% set ns.name = candidate %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.name }}
+          program: "{{ '' if not course else 'Program: ' ~ course ~ '.' }}"
       - action: script.notify_optional
         data:
           notify_service: html5.send_message
@@ -54,7 +71,8 @@ automation:
           notify_data:
             entity_id: notify.chrome
             title: 'Laundry: {{ label }} finished'
-            message: 'The {{ machine }} cycle finished.'
+            message: >-
+              The {{ machine }} cycle finished{% if finished %} {{ finished }}{% endif %}.{% if program %} {{ program }}{% endif %}
             data:
               url: /
     mode: single
@@ -160,38 +178,46 @@ automation:
   - id: ha_homelab_lg_laundry_cloud_dead_notifications
     alias: 'Laundry: notify when the LG cloud is silent while idle'
     description: >-
-      Report a broken LG cloud path between cycles. The minutes-left sensors
-      refresh cloud_age_min on every 300 s poll, so a value above 180 minutes on
-      an idle machine means the integration or its token stopped working. The
-      numeric_state trigger fires once when the age crosses the limit, so one
-      silence gives one message. A running machine is left to the stale rule,
-      which has a cycle-aware limit. The household mute applies.
+      A working LG path rewrites the value on every 300 s poll, so a value
+      frozen on an IDLE machine means the cloud path broke, for example an
+      expired token. This checks binary_sensor.lg_laundry_cloud_down every 30
+      minutes as a state, not an edge, so it also works after a restart that
+      begins with an already frozen value. The automation's own last_triggered
+      keeps one message per six hours of silence; keep the alias, because that
+      condition reads the entity id derived from it. A running machine is left
+      to the stale rule. The household mute applies.
     triggers:
-      - trigger: numeric_state
-        entity_id: sensor.washer_minutes_left
-        attribute: cloud_age_min
-        above: 180
-        id: washer
-      - trigger: numeric_state
-        entity_id: sensor.dryer_minutes_left
-        attribute: cloud_age_min
-        above: 180
-        id: dryer
+      - trigger: time_pattern
+        minutes: /30
     conditions:
       - condition: state
         entity_id: input_boolean.notifications_off
         state: 'off'
+      - condition: state
+        entity_id: binary_sensor.lg_laundry_cloud_down
+        state: 'on'
       - condition: template
         value_template: >-
-          {{ states('sensor.' ~ ('washer' if trigger.id == 'washer' else 'dryer') ~ '_run_state')
-             in ['Standby', 'End', 'Paused', 'Error', 'Off', '-', 'unknown',
-                 'unavailable', 'none', ''] }}
+          {% set last = state_attr('automation.laundry_notify_when_the_lg_cloud_is_silent_while_idle',
+                                   'last_triggered') %}
+          {{ last is none or (now() - last).total_seconds() > 6 * 3600 }}
     actions:
       - variables:
-          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          down: >-
+            {% set ns = namespace(machines=[]) %}
+            {% for machine in ['washer', 'dryer'] %}
+              {% if states('sensor.' ~ machine ~ '_run_state') in ['Standby', 'End', 'Paused',
+                                                                  'Error', 'Off', '-', 'unknown',
+                                                                  'unavailable', 'none', '']
+                    and (state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min') | float(0)) > 240 %}
+                {% set ns.machines = ns.machines + [machine] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.machines | join(' and ') }}
           hours: >-
-            {{ (state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min')
-               | float(0) / 60) | round(1) }}
+            {{ ([state_attr('sensor.washer_minutes_left', 'cloud_age_min') | float(0),
+                 state_attr('sensor.dryer_minutes_left', 'cloud_age_min') | float(0)]
+                | max / 60) | round(1) }}
       - action: script.notify_optional
         data:
           notify_service: html5.send_message
@@ -200,8 +226,8 @@ automation:
             entity_id: notify.chrome
             title: 'Laundry: LG cloud is silent'
             message: >-
-              The LG cloud sent no new {{ machine }} value for {{ hours }} hours
-              while it was idle. Cycle notifications may stop arriving.
+              The LG cloud sent no new data about the {{ down }} for {{ hours }}
+              hours while idle. Cycle notifications may stop arriving.
               Check the LG integration.
             data:
               url: /

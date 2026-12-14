@@ -12,8 +12,16 @@ The rule fires only on a known `off` to `on` edge. A restart, a cloud reconnect
 or an attribute update cannot replay an old completion, and recovery from
 `unknown` or `unavailable` directly into `on` is not a completion.
 
-The message is **Laundry: Washing finished** with **The washer cycle finished.**
-or **Laundry: Drying finished** with **The dryer cycle finished.**
+The message is **Laundry: Washing finished** or **Laundry: Drying finished**.
+The text carries what the integration still knows at that moment:
+
+> The washer cycle finished at 21:40. Program: Cotton.
+
+The finish time comes from the `end_time` attribute of `sensor.washer` /
+`sensor.dryer`; the program comes from `sensor.<machine>_current_course`, then
+from the `current_course` attribute. When the integration has already reset a
+value, that part is left out and the text falls back to plain **The washer
+cycle finished.**
 
 ## LG cloud stopped updating
 
@@ -42,22 +50,33 @@ restart or a cloud reconnect cannot replay an old error. The text from
 
 ## LG cloud silent while idle
 
-A healthy integration refreshes the minutes-left value, and with it
-`cloud_age_min`, on every 300 s poll. More than 180 minutes of age on an idle
-machine means the cloud path itself stopped working, for example an expired
-LG token. Without this rule the failure stays silent until the next cycle never
-reports. The trigger is a numeric crossing, so one silence gives one message:
+A working LG path rewrites the value, and with it `cloud_age_min`, on every
+300 s poll, so a frozen value on an idle machine means the cloud path broke,
+for example an expired LG token. Measured on the live instance: while the path
+worked the age stayed near one minute; after a Home Assistant restart the value
+froze and the age grew past eight hours with no error in the log. Without this
+rule the failure stays silent until a cycle never reports.
 
-> Laundry: LG cloud is silent — The LG cloud sent no new washer value for 3.2
-> hours while it was idle. Cycle notifications may stop arriving.
+The signal is `binary_sensor.lg_laundry_cloud_down`, which is `on` when an idle
+machine carries a value older than 240 minutes. It is a state, not an edge, so
+a restart that begins with an already frozen value still reports. The rule
+checks it every 30 minutes and uses its own `last_triggered` to keep one
+message per six hours of silence; keep the automation alias, because that
+condition reads the entity id derived from it:
+
+> Laundry: LG cloud is silent — The LG cloud sent no new data about the washer
+> and dryer for 8.7 hours while idle. Cycle notifications may stop arriving.
 
 A running machine is left to the stale rule above, which has a cycle-aware
 limit. The two rules therefore never report the same silence.
 
-The age must grow through the limit while Home Assistant runs. If Home
-Assistant starts while the cloud is already silent, the restored value begins
-above the limit and there is no crossing to trigger on; check the integration
-or run `tools/lg_laundry_watch.py` in that case.
+A machine switched off at the wall is close to this case: if the cloud stops
+writing for it, the alert fires too. The threshold is deliberately high (four
+hours) so a short outage stays quiet.
+
+The check runs as soon as the automations reload and then every 30 minutes. A
+restart clears `last_triggered`, so a frozen cloud reports soon after a restart
+rather than after the full six hours.
 
 ## Delivery
 
