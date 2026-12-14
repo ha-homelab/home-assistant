@@ -15,7 +15,8 @@
 #    rewrites the value every 300 s, so a frozen value on an idle machine means
 #    the cloud path itself broke and the cycle messages would never arrive.
 #    binary_sensor.lg_laundry_cloud_down carries that state; a 30-minute check
-#    reports it once per six hours, also after a restart.
+#    reports it once per six hours, also after a restart. The check runs on the
+#    clock at :00 and :30 only, so reloading the automations does not send.
 #
 # Both rules use the shared script.notify_optional router: one Chrome delivery
 # plus the router's single Vitaly iPhone Air copy. The household mute
@@ -180,13 +181,18 @@ automation:
     description: >-
       A working LG path rewrites the value on every 300 s poll, so a value
       frozen on an IDLE machine means the cloud path broke, for example an
-      expired token. This checks binary_sensor.lg_laundry_cloud_down every 30
-      minutes as a state, not an edge, so it also works after a restart that
-      begins with an already frozen value. The automation's own last_triggered
-      keeps one message per six hours of silence; keep the alias, because that
-      condition reads the entity id derived from it. A running machine is left
-      to the stale rule. The household mute applies.
+      expired token. This checks binary_sensor.lg_laundry_cloud_down at :00 and
+      :30 as a state, not an edge, so it also works after a restart that begins
+      with an already frozen value. The trigger is time based, so loading or
+      reloading the automations sends nothing. The automation's own
+      last_triggered keeps one message per six hours of silence; keep the alias,
+      because that condition reads the entity id derived from it, and a test
+      fails if the two drift apart. A running machine is left to the stale rule.
+      The household mute applies.
     triggers:
+      # /30 means minutes divisible by 30, so :00 and :30. A time trigger is
+      # scheduled from the clock and never runs because the automations were
+      # loaded or reloaded; a test pins that.
       - trigger: time_pattern
         minutes: /30
     conditions:

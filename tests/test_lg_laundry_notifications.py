@@ -20,11 +20,17 @@ Covered behaviour:
   * an idle machine whose LG value is frozen sends one alert, remembered for six
     hours, also when there was no edge because Home Assistant started late,
     and a running machine is left to the stale rule,
+  * loading the package, and reloading the automations, send nothing,
+  * the dedup condition reads the automation entity id that Home Assistant
+    derives from the rule alias, so renaming the alias fails a test,
   * the household mute blocks all four rules.
 """
 from datetime import datetime, timedelta, timezone
+import re
 import unittest
 from unittest.mock import patch
+
+import yaml
 
 from notification_harness import MUTE, NotificationHarnessCase
 
@@ -245,6 +251,27 @@ class LgLaundryNotificationsTest(NotificationHarnessCase):
         await self.state(MUTE, 'off')
         await self.trigger(DEAD_ID)
         self.assertEqual(len(self.router_calls), 1)
+
+    async def test_package_load_and_automation_reload_send_nothing(self):
+        await self.load()
+        await self.cloud(WASHER_LEFT, 500)
+        await self.cloud(DRYER_LEFT, 520)
+        await self.cloud_down('on')
+        self.assertEqual(self.router_calls, [])
+        self.make_automations_reloadable(self.root / PACKAGE)
+        await self.hass.services.async_call('automation', 'reload', {}, blocking=True)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.router_calls, [])
+        self.assertEqual(self.deliveries, [])
+
+    async def test_idle_cloud_dedup_reads_the_automation_derived_from_the_alias(self):
+        """A renamed alias changes the entity id and silently breaks the dedup."""
+        await self.load()
+        rule = next(rule for rule in self.load_package(self.root / PACKAGE)['automation']
+                    if rule['id'] == DEAD_ID)
+        referenced = set(re.findall(r'automation\.[a-z0-9_]+', yaml.safe_dump(rule)))
+        self.assertEqual(referenced, {self.automations[DEAD_ID]})
+        self.assertIsNotNone(self.hass.states.get(referenced.pop()))
 
     async def test_finished_message_carries_time_and_program(self):
         await self.load()

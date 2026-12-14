@@ -110,6 +110,17 @@ class NotificationHarnessCase(unittest.IsolatedAsyncioTestCase):
     def load_package(self, package_path):
         return yaml.safe_load(Path(package_path).read_text())
 
+    def make_automations_reloadable(self, package):
+        """Let automation.reload find the package rules in configuration.yaml."""
+        if not isinstance(package, dict):
+            package = self.load_package(package)
+        config_dir = Path(self.hass.config.config_dir)
+        rules = config_dir / 'automations'
+        rules.mkdir(exist_ok=True)
+        (rules / 'rules.yaml').write_text(yaml.safe_dump(package['automation']))
+        (config_dir / 'configuration.yaml').write_text(
+            'automation: !include_dir_merge_list automations\n')
+
     async def async_start_package(self, package, expected_ids):
         """Load one package and return the entity ids it registered."""
         if not isinstance(package, dict):

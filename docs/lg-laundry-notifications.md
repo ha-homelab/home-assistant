@@ -60,9 +60,10 @@ rule the failure stays silent until a cycle never reports.
 The signal is `binary_sensor.lg_laundry_cloud_down`, which is `on` when an idle
 machine carries a value older than 240 minutes. It is a state, not an edge, so
 a restart that begins with an already frozen value still reports. The rule
-checks it every 30 minutes and uses its own `last_triggered` to keep one
+checks it at :00 and :30 and uses its own `last_triggered` to keep one
 message per six hours of silence; keep the automation alias, because that
-condition reads the entity id derived from it:
+condition reads the entity id derived from it. A test fails when the alias and
+the condition drift apart:
 
 > Laundry: LG cloud is silent — The LG cloud sent no new data about the washer
 > and dryer for 8.7 hours while idle. Cycle notifications may stop arriving.
@@ -74,9 +75,13 @@ A machine switched off at the wall is close to this case: if the cloud stops
 writing for it, the alert fires too. The threshold is deliberately high (four
 hours) so a short outage stays quiet.
 
-The check runs as soon as the automations reload and then every 30 minutes. A
-restart clears `last_triggered`, so a frozen cloud reports soon after a restart
-rather than after the full six hours.
+The check is a time trigger, so it is scheduled from the clock: loading or
+reloading the automations sends nothing. A test loads the package, turns the
+signal on and reloads the automations, then asserts that no message left.
+
+`last_triggered` comes from the restored state, so a message is remembered for
+six hours, also across a restart. After a restart that has no restored value,
+the rule reports at the next full or half hour, not at startup.
 
 ## Delivery
 
