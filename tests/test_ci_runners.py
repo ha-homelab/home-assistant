@@ -30,8 +30,8 @@ AUTOMATION_RUNNER = (
 
 APPROVAL_CONDITION = "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.workflow_run.name == 'Quality gate' && github.event.workflow_run.status == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository"
 
-DEPENDENCY_APPROVAL = 'toolkit-auto-approve-reusable-de4848ae46c03248095a31edc937cddd523d7ac0.yml'
-DEPENDENCY_MERGE = 'toolkit-auto-merge-413248b9fdb724e787097c5c56802412a49e9467.yml'
+DEPENDENCY_APPROVAL = 'toolkit-auto-approve-reusable-2cdf603f9933740252f038af4218c2a2547aa6a3.yml'
+DEPENDENCY_MERGE = 'toolkit-auto-merge-2cdf603f9933740252f038af4218c2a2547aa6a3.yml'
 DEPENDENCY_WORKFLOWS = {
     'auto-approve-dependencies.yml', 'auto-merge.yml',
     DEPENDENCY_APPROVAL, DEPENDENCY_MERGE,
@@ -194,13 +194,20 @@ class RunnerBoundaryTests(unittest.TestCase):
 
     def test_dependency_metadata_paths_do_not_execute_pull_request_code(self):
         root = ROOT / '.github/workflows'
+        # The merge caller keeps its positive evaluator and a separate
+        # cancellation-only job, so both are held to the same metadata boundary.
         callers = {
-            'auto-approve-dependencies.yml': ('auto-approve', DEPENDENCY_APPROVAL, {'BOT_PAT', 'APPROVAL_PAT'}),
-            'auto-merge.yml': ('auto-merge', DEPENDENCY_MERGE, {'BOT_PAT'}),
+            ('auto-approve-dependencies.yml', 'auto-approve'): (DEPENDENCY_APPROVAL, {'BOT_PAT', 'APPROVAL_PAT'}),
+            ('auto-merge.yml', 'auto-merge'): (DEPENDENCY_MERGE, {'BOT_PAT'}),
+            ('auto-merge.yml', 'withdraw-auto-merge'): (DEPENDENCY_MERGE, {'BOT_PAT'}),
         }
-        for filename, (job_name, target, secrets) in callers.items():
+        expected_jobs = {
+            'auto-approve-dependencies.yml': {'auto-approve'},
+            'auto-merge.yml': {'auto-merge', 'withdraw-auto-merge'},
+        }
+        for (filename, job_name), (target, secrets) in callers.items():
             workflow = yaml.safe_load((root / filename).read_text())
-            self.assertEqual(set(workflow['jobs']), {job_name})
+            self.assertEqual(set(workflow['jobs']), expected_jobs[filename])
             job = workflow['jobs'][job_name]
             self.assertEqual(job['uses'], './.github/workflows/' + target)
             self.assertNotIn('steps', job)
@@ -223,6 +230,14 @@ class RunnerBoundaryTests(unittest.TestCase):
         self.assertTrue(merge['with']['allow-owned-bot-actions-review'])
         self.assertEqual(merge['with']['required-status-checks'], 'CI gate')
         self.assertIn('"schedule"', merge['if'])
+        self.assertNotIn('withdrawal-only', merge['with'])
+        self.assertTrue(merge['if'].lstrip().startswith('!('))
+        withdrawal = yaml.safe_load((root / 'auto-merge.yml').read_text())['jobs']['withdraw-auto-merge']
+        self.assertEqual(withdrawal['with']['withdrawal-only'], True)
+        self.assertEqual(set(withdrawal['with']), {'runner-labels', 'withdrawal-only'})
+        self.assertIn("github.event_name == 'pull_request_target'", withdrawal['if'])
+        self.assertIn("github.event.pull_request.base.ref == github.event.repository.default_branch", withdrawal['if'])
+        self.assertIn("github.event.action == 'unlabeled'", withdrawal['if'])
         for filename, job_name in [(DEPENDENCY_APPROVAL, 'auto-approve'), (DEPENDENCY_MERGE, 'auto-merge')]:
             workflow = yaml.safe_load((root / filename).read_text())
             self.assertEqual(set(workflow['jobs']), {job_name})
@@ -239,6 +254,35 @@ class RunnerBoundaryTests(unittest.TestCase):
                     self.assertNotIn('${{', step['run'])
                     self.assertNotIn('actions/checkout', step['run'])
                     self.assertNotIn('download-artifact', step['run'])
+
+    def test_vendored_merge_bundle_keeps_reviewed_contracts(self):
+        """A re-render must carry withdrawal-only, the private guard and the local fixes."""
+        source = (ROOT / '.github/workflows' / DEPENDENCY_MERGE).read_text()
+        workflow = yaml.load(source, Loader=yaml.BaseLoader)
+        inputs = workflow['on']['workflow_call']['inputs']
+        self.assertEqual(inputs['withdrawal-only']['type'], 'boolean')
+        self.assertEqual(inputs['withdrawal-only']['default'], 'false')
+        job = workflow['jobs']['auto-merge']
+        self.assertIn('inputs.withdrawal-only', job['timeout-minutes'])
+        # A private repository must never fall back to hosted compute.
+        self.assertIn("(github.event.repository.private == true && '[]')", job['runs-on'])
+        step = next(step for step in job['steps'] if 'env' in step)
+        self.assertEqual(step['env']['WITHDRAWAL_ONLY'], '${{ inputs.withdrawal-only }}')
+        script = step['env']['TOOLKIT_AUTO_MERGE_SOURCE']
+        # Cancellation-only is a distinct mode that cannot merge or review.
+        self.assertIn('Withdrawal-only cannot be combined with merge or review modes.', script)
+        self.assertIn('def cancel_from_target_event(', script)
+        self.assertIn('def request_predates_event(', script)
+        # Reviewed local corrections: identity binding, actual default ref, purged runs.
+        self.assertIn('def merge_author_email(', script)
+        self.assertIn("'--author-email', email", script)
+        self.assertIn('repos/{repo}/git/ref/heads/{quote(default_branch, safe="")}', script)
+        self.assertIn('def gh_api_optional(', script)
+        harden = next(item['uses'] for item in job['steps'] if 'uses' in item)
+        self.assertEqual(
+            harden,
+            'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab',
+        )
 
     def test_runners_do_not_mount_host_or_kubernetes_credentials(self):
         docs = list(yaml.safe_load_all((ROOT / 'deploy/github-actions-k3s/runners.yaml').read_text()))
