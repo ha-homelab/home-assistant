@@ -30,8 +30,8 @@ AUTOMATION_RUNNER = (
 
 APPROVAL_CONDITION = "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.workflow_run.name == 'Quality gate' && github.event.workflow_run.status == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository"
 
-DEPENDENCY_APPROVAL = 'toolkit-auto-approve-reusable-de4848ae46c03248095a31edc937cddd523d7ac0.yml'
-DEPENDENCY_MERGE = 'toolkit-auto-merge-413248b9fdb724e787097c5c56802412a49e9467.yml'
+DEPENDENCY_APPROVAL = 'toolkit-auto-approve-reusable-3fda993253a0beafb8310bf2dc9f7065be05e48e.yml'
+DEPENDENCY_MERGE = 'toolkit-auto-merge-3fda993253a0beafb8310bf2dc9f7065be05e48e.yml'
 DEPENDENCY_WORKFLOWS = {
     'auto-approve-dependencies.yml', 'auto-merge.yml',
     DEPENDENCY_APPROVAL, DEPENDENCY_MERGE,
