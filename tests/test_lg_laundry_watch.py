@@ -90,6 +90,21 @@ class WatchToolTest(unittest.TestCase):
         self.assertEqual(summary['washer']['drops'], 0)
         self.assertEqual(summary['washer']['verdict'], 'countdown not confirmed')
 
+    def test_api_url_accepts_plain_http_and_https(self):
+        self.assertEqual(WATCH.api_url({'HOMEASSISTANT_URL': 'http://ha.local:8123/'}),
+                         'http://ha.local:8123/api/states')
+        self.assertEqual(WATCH.api_url({'HOMEASSISTANT_URL': 'https://ha.example'}),
+                         'https://ha.example/api/states')
+
+    def test_api_url_rejects_missing_scheme_and_credentials(self):
+        for base, message in [('', 'Set HOMEASSISTANT_URL'),
+                              ('ha.local:8123', 'http or https URL'),
+                              ('ftp://ha.local', 'http or https URL'),
+                              ('http://user:pass@ha.local', 'must not carry credentials')]:
+            with self.subTest(base=base):
+                with self.assertRaisesRegex(ValueError, message):
+                    WATCH.api_url({'HOMEASSISTANT_URL': base})
+
     def test_stale_and_missing_samples_are_counted(self):
         summary = WATCH.summarize([sample(44, stale=True), sample(39), sample(35)])
         self.assertEqual(summary['washer']['stale_samples'], 1)

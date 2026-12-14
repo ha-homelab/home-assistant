@@ -10,6 +10,10 @@ Example:
     HOMEASSISTANT_URL=http://homeassistant.local:8123 HOMEASSISTANT_TOKEN=... \\
         tools/lg_laundry_watch.py --interval 60 --out cycle.csv
 
+The URL and the token come from the environment only, so the token never shows
+up in the process list, and a copy-pasted command cannot point the tool at
+another host.
+
 Columns in the CSV: timestamp, machine, minutes_left, cloud_minutes,
 cloud_age_min, run_state, stale, remaining_time.
 """
@@ -23,6 +27,7 @@ from pathlib import Path
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 MACHINES = ('washer', 'dryer')
@@ -138,9 +143,22 @@ def format_summary(summary):
     return '\n'.join(lines)
 
 
+def api_url(environ):
+    """Return the states URL, or raise ValueError for a missing or odd base URL."""
+    base = (environ.get('HOMEASSISTANT_URL') or '').strip()
+    if not base:
+        raise ValueError('Set HOMEASSISTANT_URL')
+    parts = urllib.parse.urlsplit(base)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        raise ValueError('HOMEASSISTANT_URL must be an http or https URL')
+    if parts.username or parts.password:
+        raise ValueError('HOMEASSISTANT_URL must not carry credentials')
+    return base.rstrip('/') + '/api/states'
+
+
 def fetch_states(url, token, timeout=30):
     request = urllib.request.Request(
-        url.rstrip('/') + '/api/states',
+        url,
         headers={'Authorization': f'Bearer {token}'})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode('utf-8'))
@@ -155,16 +173,19 @@ def write_row(writer, timestamp, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--url', default=os.environ.get('HOMEASSISTANT_URL'))
-    parser.add_argument('--token', default=os.environ.get('HOMEASSISTANT_TOKEN'))
     parser.add_argument('--interval', type=float, default=60.0,
                         help='Seconds between samples (default: 60)')
     parser.add_argument('--duration', type=float, default=0.0,
                         help='Stop after this many seconds; 0 runs until Ctrl-C')
     parser.add_argument('--out', type=Path, help='Write every sample to this CSV file')
     args = parser.parse_args()
-    if not args.url or not args.token:
-        return parser.error('Set --url/--token or HOMEASSISTANT_URL/HOMEASSISTANT_TOKEN')
+    token = (os.environ.get('HOMEASSISTANT_TOKEN') or '').strip()
+    if not token:
+        return parser.error('Set HOMEASSISTANT_TOKEN')
+    try:
+        url = api_url(os.environ)
+    except ValueError as error:
+        return parser.error(str(error))
 
     samples = []
     stream = args.out.open('w', newline='') if args.out else None
@@ -175,7 +196,7 @@ def main():
     try:
         while True:
             try:
-                rows = parse_states(fetch_states(args.url, args.token))
+                rows = parse_states(fetch_states(url, token))
             except (urllib.error.URLError, ValueError, json.JSONDecodeError) as error:
                 print(f'sample failed: {error}', file=sys.stderr)
             else:
