@@ -8,11 +8,23 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/toolkit-auto-merge-413248b9fdb724e787097c5c56802412a49e9467.yml"
+WORKFLOW = sorted(
+    (Path(__file__).resolve().parents[2] / ".github/workflows").glob(
+        "toolkit-auto-merge-*.yml"
+    )
+)
+assert len(WORKFLOW) == 1, "Expected exactly one vendored merge bundle"
+WORKFLOW = WORKFLOW[0]
 text = WORKFLOW.read_text()
+# The toolkit transports the merger either inline in the step or through an
+# environment block; execute whichever shape this bundle was rendered with.
+environment = re.search(r"\n\s+TOOLKIT_AUTO_MERGE_SOURCE: \|\n(.*?)\n\s+run: ", text, re.S)
 match = re.search(r"python3 (?:-I )?- <<'PY'\n", text)
 assert match, "Missing embedded merger"
-SOURCE = textwrap.dedent(text[match.end():].rsplit("\n          PY", 1)[0])
+SOURCE = textwrap.dedent(
+    environment.group(1) if environment
+    else text[match.end():].rsplit("\n          PY", 1)[0]
+)
 
 def own_check():
     """Represent the currently registered merger waiting on other checks."""
@@ -92,6 +104,7 @@ class SinglePassReviewedTests(unittest.TestCase):
         """A same-repository, current-base branch with a current-head approval."""
         value = ReviewedMergeTests.reviewed(head=cls.HEAD)
         value["baseRefOid"] = cls.BASE
+        value["mergeStateStatus"] = "CLEAN"
         value["statusCheckRollup"][1]["__typename"] = "CheckRun"
         return value
 
