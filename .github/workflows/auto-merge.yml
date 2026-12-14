@@ -14,23 +14,28 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A withdrawal event keeps its own run id: a later metadata event must never
+# replace the only queued record of it. Ordinary evaluations still coalesce.
+concurrency:
+  group: automerge-reviewed-${{ github.repository }}-${{ ((github.event.action == 'unlabeled' && github.event.label.name == 'automerge') || github.event.action == 'converted_to_draft' || (github.event.action == 'edited' && github.event.changes.base)) && github.run_id || 'state' }}
+  cancel-in-progress: false
 jobs:
   auto-merge:
     # The reusable workflow resolves every candidate and enforces same-repo,
     # author, label, review, exact-head checks and current-base ancestry itself.
     if: >-
+      !((github.event.action == 'unlabeled' && github.event.label.name == 'automerge') ||
+        github.event.action == 'converted_to_draft' ||
+        (github.event.action == 'edited' && github.event.changes.base)) &&
       ((github.event_name == 'pull_request_target' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         contains(fromJSON('["4alvit","californiantiramisu","dependabot[bot]","renovate[bot]"]'), github.event.pull_request.user.login)) ||
        (contains(fromJSON('["workflow_run","status","check_run","workflow_dispatch","schedule"]'), github.event_name) &&
         github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
-    concurrency:
-      group: automerge-reviewed-${{ github.repository }}
-      cancel-in-progress: false
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/toolkit-auto-merge-413248b9fdb724e787097c5c56802412a49e9467.yml                         # main
+    uses: ./.github/workflows/toolkit-auto-merge-2cdf603f9933740252f038af4218c2a2547aa6a3.yml                         # main
     with:
       runner-labels: ${{ github.event.repository.private && (vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && (vars.CI_RUNNER_AUTOMATION_LABELS || '["private-runner-not-configured"]') || '["ubuntu-24.04"]' }}
       reviewed-merge: true
@@ -38,5 +43,26 @@ jobs:
       allow-dependabot-actions-review: true
       allow-owned-bot-actions-review: true
       required-status-checks: "CI gate"
+    secrets:
+      BOT_PAT: ${{ secrets.BOT_PAT }}
+  withdraw-auto-merge:
+    # Cancellation-only: the reusable workflow binds the event to fresh metadata
+    # and can disable an existing request, never enable one or merge.
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
+      ((github.event.action == 'unlabeled' && github.event.label.name == 'automerge') ||
+       github.event.action == 'converted_to_draft' ||
+       (github.event.action == 'edited' && github.event.changes.base)) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["4alvit","californiantiramisu","dependabot[bot]","renovate[bot]"]'), github.event.pull_request.user.login)
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/toolkit-auto-merge-2cdf603f9933740252f038af4218c2a2547aa6a3.yml                         # main
+    with:
+      runner-labels: ${{ github.event.repository.private && (vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && (vars.CI_RUNNER_AUTOMATION_LABELS || '["private-runner-not-configured"]') || '["ubuntu-24.04"]' }}
+      withdrawal-only: true
     secrets:
       BOT_PAT: ${{ secrets.BOT_PAT }}
