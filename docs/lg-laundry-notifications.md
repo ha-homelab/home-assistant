@@ -54,6 +54,11 @@ reports. The trigger is a numeric crossing, so one silence gives one message:
 A running machine is left to the stale rule above, which has a cycle-aware
 limit. The two rules therefore never report the same silence.
 
+The age must grow through the limit while Home Assistant runs. If Home
+Assistant starts while the cloud is already silent, the restored value begins
+above the limit and there is no crossing to trigger on; check the integration
+or run `tools/lg_laundry_watch.py` in that case.
+
 ## Delivery
 
 Both rules call `script.notify_optional` once with `html5.send_message` and
