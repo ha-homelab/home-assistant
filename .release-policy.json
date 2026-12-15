@@ -28,7 +28,7 @@
   "versioning": {
     "schema": 1,
     "promotion": "promote-bytes",
-    "toolkit_revision": "c14a8435d94dbe6483357e59c2d1b87d8eef26e3",
+    "toolkit_revision": "cf51e0649ede4e82caa1b60a95a179e069694531",
     "files": [
       {
         "path": "pyproject.toml",
@@ -57,7 +57,7 @@
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "c14a8435d94dbe6483357e59c2d1b87d8eef26e3"
+    "toolkit_ref": "cf51e0649ede4e82caa1b60a95a179e069694531"
   },
   "change_scope": {
     "documentation_paths": [
