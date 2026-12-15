@@ -31,8 +31,14 @@ AUTOMATION_RUNNER = (
 
 APPROVAL_CONDITION = "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.workflow_run.name == 'Quality gate' && github.event.workflow_run.status == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository"
 
-DEPENDENCY_APPROVAL = 'toolkit-auto-approve-reusable-2cdf603f9933740252f038af4218c2a2547aa6a3.yml'
-DEPENDENCY_MERGE = 'toolkit-auto-merge-2cdf603f9933740252f038af4218c2a2547aa6a3.yml'
+# The bundle revision is the lock's fact, so a re-vendor does not rewrite the
+# stems these tests pin; only the commit that rendered the bundles moves.
+BUNDLE_REVISION = re.search(
+    r'toolkit-.+-([0-9a-f]{40})\.yml$',
+    next(iter(json.loads((ROOT / '.github/ci-toolkit-workflows.lock.json').read_text())['files'])),
+).group(1)
+DEPENDENCY_APPROVAL = f'toolkit-auto-approve-reusable-{BUNDLE_REVISION}.yml'
+DEPENDENCY_MERGE = f'toolkit-auto-merge-{BUNDLE_REVISION}.yml'
 DEPENDENCY_WORKFLOWS = {
     'auto-approve-dependencies.yml', 'auto-merge.yml',
     DEPENDENCY_APPROVAL, DEPENDENCY_MERGE,
@@ -161,7 +167,10 @@ class RunnerBoundaryTests(unittest.TestCase):
                             # repository, and gates every self-hosted tier
                             # behind a trusted event.
                             self.assertIn("|| '[\"ubuntu-24.04\"]'", runner)
-                            self.assertIn("(github.event.repository.private == true && '[]')", runner)
+                            # A refused job is named; an empty label set is the
+                            # shape that let a spent tier claim work it cannot run.
+                            self.assertNotIn("'[]'", runner)
+                            self.assertIn("(github.event.repository.private == true && (vars.CI_RUNNER_LABELS == ''", runner)
                             self.assertIn("(vars.CI_RUNNER_HOSTED_LABELS != '' && vars.CI_RUNNER_HOSTED_LABELS)", runner)
                             self.assertLess(
                                 runner.index("contains(fromJSON('[\"push\",\"schedule\",\"workflow_dispatch\"]')"),
@@ -286,8 +295,10 @@ class RunnerBoundaryTests(unittest.TestCase):
         self.assertEqual(inputs['withdrawal-only']['default'], 'false')
         job = workflow['jobs']['auto-merge']
         self.assertIn('inputs.withdrawal-only', job['timeout-minutes'])
-        # A private repository must never fall back to hosted compute.
-        self.assertIn("(github.event.repository.private == true && '[]')", job['runs-on'])
+        # A private repository must never fall back to hosted compute, and a
+        # refused job is named rather than handed an empty label set.
+        self.assertNotIn("'[]'", job['runs-on'])
+        self.assertIn("(github.event.repository.private == true && (vars.CI_RUNNER_LABELS == ''", job['runs-on'])
         step = next(step for step in job['steps'] if 'env' in step)
         self.assertEqual(step['env']['WITHDRAWAL_ONLY'], '${{ inputs.withdrawal-only }}')
         script = step['env']['TOOLKIT_AUTO_MERGE_SOURCE']
