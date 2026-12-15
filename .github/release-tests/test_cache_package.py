@@ -18,6 +18,7 @@ import package_cache
 import stage_release_assets
 import version_plan
 import version_receipt
+import version_state
 
 
 class CachePackageTests(unittest.TestCase):
@@ -34,6 +35,12 @@ class CachePackageTests(unittest.TestCase):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
         shutil.copytree(ROOT / "scripts", self.root / "scripts")
+        authored = (
+            json.loads((ROOT / ".release-policy.json").read_text()).get("version_state")
+            or {}
+        )
+        if authored.get("file"):
+            shutil.copyfile(ROOT / authored["file"], self.root / authored["file"])
         self.command("git", "init", "-q")
         self.command("git", "add", ".")
         self.command(
@@ -49,7 +56,7 @@ class CachePackageTests(unittest.TestCase):
             "Synthetic package fixture",
         )
         self.policy = json.loads((self.root / ".release-policy.json").read_text())
-        self.base_version = version_plan.read_base_version(ROOT, self.policy)
+        self.base_version = version_state.base_version(ROOT, self.policy)
 
     def command(self, *args):
         return subprocess.check_output(
@@ -69,8 +76,7 @@ class CachePackageTests(unittest.TestCase):
         (self.root / ".release-plan.json").write_text(json.dumps(plan))
         self.command(
             sys.executable,
-            "scripts/version_plan.py",
-            "sync",
+            "scripts/apply_release_plan.py",
             "--plan",
             ".release-plan.json",
         )
