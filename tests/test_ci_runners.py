@@ -1,6 +1,7 @@
 """Keep public CI off private runners and preserve legacy runner isolation."""
 import json
 from pathlib import Path
+import re
 import unittest
 import yaml
 
@@ -39,6 +40,9 @@ DEPENDENCY_WORKFLOWS = {
 # Vendored toolkit workflow: the renderer owns its runner and job shape, so the
 # source/release boundary assertions stay with the workflows this repository writes.
 VENDORED_WORKFLOWS = {'toolkit-drift.yml'}
+# Rendered by the toolkit's install_release.py, so their runner ladder is the
+# engine's, not this repository's; the other workflows keep their own copies.
+GENERATED_WORKFLOWS = {'quality-gate.yml', 'release-pipeline.yml'}
 
 
 class RunnerBoundaryTests(unittest.TestCase):
@@ -150,9 +154,27 @@ class RunnerBoundaryTests(unittest.TestCase):
                         self.assertEqual(job['runs-on'], 'ubuntu-24.04')
                     else:
                         runner = job['runs-on']
-                        self.assertIn("|| '[\"ubuntu-latest\"]'", runner)
                         self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", runner)
-                        self.assertIn("vars.CI_RUNNER_MODE == 'self-hosted'", runner)
+                        if path.name in GENERATED_WORKFLOWS:
+                            # The rendered ladder ends on the measured hosted
+                            # label, keeps private labels off a public
+                            # repository, and gates every self-hosted tier
+                            # behind a trusted event.
+                            self.assertIn("|| '[\"ubuntu-24.04\"]'", runner)
+                            self.assertIn("(github.event.repository.private == true && '[]')", runner)
+                            self.assertIn("(vars.CI_RUNNER_HOSTED_LABELS != '' && vars.CI_RUNNER_HOSTED_LABELS)", runner)
+                            self.assertLess(
+                                runner.index("contains(fromJSON('[\"push\",\"schedule\",\"workflow_dispatch\"]')"),
+                                runner.index("&& (vars.CI_RUNNER_LABELS != '' && vars.CI_RUNNER_LABELS)"),
+                            )
+                            roles = set(re.findall(r"vars\.CI_RUNNER_PIN_([A-Z]+)", runner))
+                            self.assertEqual(len(roles), 1, runner)
+                            role = roles.pop()
+                            self.assertIn("(vars.CI_RUNNER_PIN_{0} != '' && vars.CI_RUNNER_PIN_{0})".format(role), runner)
+                            self.assertIn("(vars.CI_RUNNER_{0}_LABELS != '' && vars.CI_RUNNER_{0}_LABELS)".format(role), runner)
+                        else:
+                            self.assertIn("|| '[\"ubuntu-latest\"]'", runner)
+                            self.assertIn("vars.CI_RUNNER_MODE == 'self-hosted'", runner)
                         if path.name == 'quality-gate.yml':
                             self.assertIn('github.event.pull_request.head.repo.full_name == github.repository', runner)
                         else:
