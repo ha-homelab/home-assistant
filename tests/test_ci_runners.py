@@ -173,10 +173,25 @@ class RunnerBoundaryTests(unittest.TestCase):
                             self.assertNotIn("'[]'", runner)
                             self.assertIn("(github.event.repository.private == true && (vars.CI_RUNNER_LABELS == ''", runner)
                             self.assertIn("(vars.CI_RUNNER_HOSTED_LABELS != '' && vars.CI_RUNNER_HOSTED_LABELS)", runner)
-                            self.assertLess(
-                                runner.index("contains(fromJSON('[\"push\",\"schedule\",\"workflow_dispatch\"]')"),
-                                runner.index("&& (vars.CI_RUNNER_LABELS != '' && vars.CI_RUNNER_LABELS)"),
-                            )
+                            if path.name == 'quality-gate.yml' and name in {'scope', 'gate'}:
+                                # The metadata role asks the control lane first
+                                # and is never pool-eligible: a gate that spends
+                                # its life waiting must not hold a work slot.
+                                self.assertNotIn(
+                                    "&& (vars.CI_RUNNER_LABELS != '' && vars.CI_RUNNER_LABELS)",
+                                    runner,
+                                )
+                                self.assertLess(
+                                    runner.index("contains(fromJSON('[\"push\",\"schedule\",\"workflow_dispatch\"]')"),
+                                    runner.index(
+                                        "vars.CI_RUNNER_CONTROL_LABELS != '' && vars.CI_RUNNER_CONTROL_LABELS"
+                                    ),
+                                )
+                            else:
+                                self.assertLess(
+                                    runner.index("contains(fromJSON('[\"push\",\"schedule\",\"workflow_dispatch\"]')"),
+                                    runner.index("&& (vars.CI_RUNNER_LABELS != '' && vars.CI_RUNNER_LABELS)"),
+                                )
                             roles = set(re.findall(r"vars\.CI_RUNNER_PIN_([A-Z]+)", runner))
                             self.assertEqual(len(roles), 1, runner)
                             role = roles.pop()
