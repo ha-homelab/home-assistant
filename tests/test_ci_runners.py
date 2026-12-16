@@ -128,6 +128,7 @@ class RunnerBoundaryTests(unittest.TestCase):
             ('release-pipeline.yml', 'checks'): {'contents': 'read', 'actions': 'write', 'security-events': 'write'},
             ('release-pipeline.yml', 'build'): {'contents': 'read', 'actions': 'read'},
             ('release-pipeline.yml', 'fuzz'): {'contents': 'read'},
+            ('release-pipeline.yml', 'proven'): {'contents': 'read', 'actions': 'read'},
         }
         for job in ('prepare', 'candidate', 'stable', 'final'):
             job_permissions[('release-pipeline.yml', job)] = {'contents': 'write', 'actions': 'read'}
