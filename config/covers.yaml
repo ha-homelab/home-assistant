@@ -132,7 +132,12 @@
        and state_attr('cover.office_curtains_office_curtains', 'raw_state') in ['open', 'close', 'stop', 'continue'] }}
   position: >-
     {% set actual = state_attr('cover.office_curtains_office_curtains', 'current_position') %}
-    {{ [[100 - actual, 0] | max, 100] | min if actual is number else none }}
+    {% if actual is number %}
+      {% set c = [[100 - actual, 0] | max, 100] | min %}
+      {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
+    {% else %}
+      none
+    {% endif %}
   open_cover:
     action: cover.close_cover
     target:
