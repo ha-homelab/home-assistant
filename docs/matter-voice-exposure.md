@@ -209,9 +209,26 @@ Guard and target mappings:
 - Mishka Curtains 1 and 2 → `switch.mishka_guard`,
   `cover.mishka_curtains_one_l` and `cover.mishka_curtains_two_l`
 
-The template covers are always available and report state from their optimistic
-helper, because the underlying physical covers are unavailable while the room
-guard is off. They call the guard-aware scripts in
+The template covers are always available. When the room guard is on and the
+physical cover is registered in Home Assistant, each template cover reports the
+real wrapper position (`cover.living_curtains_r`, `cover.living_light_curtains_r`,
+`cover.dining_curtains_r`, `cover.kitchen_curtains_r`, `cover.bedroom_curtains_r`,
+`cover.studio_curtains`, `cover.mishka_curtains_one_l`,
+`cover.mishka_curtains_two_l`), so the opening/closing percentage and state are
+projected to Matter, Alexa and Google Home. While the guard is off and the
+physical cover is unavailable, the template cover falls back to the optimistic
+helper position stored in `input_number.curtain_voice_*_position` and the
+open/closed `input_boolean`.
+
+Each template cover implements `set_cover_position` and calls
+`script.curtain_voice_set_position`. For a requested percentage between 1 and 99
+it stores the requested position, turns the room guard on when it was off, waits
+40 seconds for warm-up, waits up to 180 seconds for the physical cover to become
+registered in Home Assistant, and then sends the exact percentage through the
+wrapper cover (which corrects the inverted motors). Intermediate positions use
+Wi-Fi only; the living-room RF command supports only full open and full close.
+Full open (100) and full close (0) keep the existing fast path through
+`script.curtain_voice_move`. They call the guard-aware scripts in
 `config/packages/curtain_voice_controls.yaml`.
 
 This is an additive exposure tool, not a schedule or a replacement for the
