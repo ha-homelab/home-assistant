@@ -1,11 +1,11 @@
 # Storage-mode Overview / Lighting: rows for the existing entities card.
 # Keep these once after the bottom Garage Floodlight row, in this order.
 - entity: switch.switch01
-  name: Switch01
+  name: Attic lamp
 - entity: switch.switch02
-  name: Switch02
-- entity: switch.switch03
-  name: Switch03
+  name: Attic camera switch
+- entity: light.mishka_room_lamp
+  name: Mishka room lamp
 - entity: switch.z01
 - entity: switch.switch04
 - entity: switch.switch05
