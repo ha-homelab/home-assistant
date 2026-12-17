@@ -136,7 +136,7 @@
       {% set c = [[100 - actual, 0] | max, 100] | min %}
       {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
     {% else %}
-      none
+      {{ none }}
     {% endif %}
   open_cover:
     action: cover.close_cover
