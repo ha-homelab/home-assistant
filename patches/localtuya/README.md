@@ -1,25 +1,29 @@
-# LocalTuya missing-position recovery kit
+# LocalTuya position and reconnect hotfix
 
-This directory preserves the exact difference between the unmodified LocalTuya
-cover implementation and the hotfix installed on 2026-09-24. HACS can replace the
-installed Python file during an update. Use this kit to recover the **behavior**
-on the updated implementation; do not replace a newer integration with the old
-complete `cover.py`.
+This directory preserves the exact difference between unmodified LocalTuya
+2026.10.0 and the hotfix for missing or false cover positions. HACS can replace
+the installed Python files during an update. Use this kit to recover the
+**behavior** on the installed version; do not replace a newer integration with
+an old complete file.
 
-- [Unified diff](2026.7.0-cover-missing-position.patch): the applied code changes,
-  with original context and portable `a/` / `b/` paths.
-- [Baseline metadata](baseline.json): upstream repository, tag, commit, source
-  path, original SHA256 and installed output SHA256.
+- [Unified diff](2026.10.0-localtuya-reconnect-position.patch): changes to
+  `cover.py`, `entity.py` and `coordinator.py` with portable `a/` / `b/` paths.
+- [Baseline metadata](baseline.json): upstream repository, tag `2026.10.0`,
+  commit, source paths, original and patched SHA256 values.
 - [Generator](../../tools/patch_localtuya_cover.py): reproduces the installed
-  hotfix from a compatible original file, writing a separate output file.
-- [Behavior regressions](../../tests/test_localtuya_cover_patch.py): exercise the
-  actual cover class with mocked HA and transport dependencies.
+  hotfix from a compatible unmodified component directory, writing separate
+  output files.
+- [Behavior regressions](../../tests/test_localtuya_cover_patch.py): exercise
+  the actual cover class and entity reconnect handler with mocked HA and
+  transport dependencies.
 - [Patch round-trip regression](../../tests/test_localtuya_cover_patch_artifact.py):
   applies and reverses this diff, and verifies it matches the generator and hashes.
-- [Incident and live verification](../../docs/localtuya-cover-hotfix.md): the
-  original failure, device observations, deployment and remaining calibration work.
 
-## Original behavior and failure
+The older `2026.7.0-cover-missing-position.patch` is kept as a historical
+artifact for the first missing-position incident. The current kit targets the
+installed `2026.10.0` release.
+
+## Original behavior and failures
 
 The office motor uses local Tuya protocol 3.4. DP1 is the command state, DP2 is
 the requested target, and DP3 is the measured position. A valid local status
@@ -28,145 +32,153 @@ inverted cover immediately evaluates `100 - curr_pos`, even when DP3 was absent
 and `curr_pos` is `None`. The callback raises `TypeError`, preventing normal
 entity updates despite a responding motor.
 
+Kitchen and Mishka curtains showed a false `50%` after reconnect. LocalTuya had
+two independent causes:
+
+1. `cover.py` synthesized `curr_pos = 50` when a boolean/string position arrived
+   while the command state changed (the fallback branch). A moving report is not
+   a midpoint measurement.
+2. `coordinator.py` merged fresh connection status into the previous device
+   cache, and `entity.py` merged dispatches into the previous entity cache. When
+   the reconnect packet omitted DP102, the old cached position DP survived and
+   was treated as a new measurement.
+
 Substituting DP2 or zero for absent DP3 would hide the exception but fabricate a
 measurement. The invariant is: **unknown position is not closed, a requested
-target is not an observation, and a partial packet must not erase an observation.**
+target is not an observation, a partial packet must not erase a real
+observation, and a stale cached position must not survive reconnect.**
 
 ## What each change does and why
 
-1. **Constructor: initialize measured absolute position to `None`.** This applies
-   only to `MODE_SET_POSITION` with a configured actual-position DP. It avoids
-   claiming 0% closed before the first measurement. Other initialization paths,
-   including time-based positioning, retain the original zero initialization.
+1. **`cover.py` constructor:** initialize measured absolute position to `None`
+   only for `MODE_SET_POSITION` with a configured actual-position DP. Avoids
+   claiming 0% closed before the first measurement. Timed covers keep their
+   existing initialization.
 
-2. **Constructor: initialize `_set_new_position` to `None`.** The original
-   assignment `int | None` creates a Python union-type object, not an empty target
-   value. A target becomes a number only when an actual target command is handled.
+2. **`cover.py` constructor:** initialize `_set_new_position` to `None`. The
+   original `int | None` creates a Python union-type object, not an empty target.
 
-3. **`_current_state`: compare target and actual only when actual is known.**
-   The existing within-five-percentage-points completion calculation remains
-   unchanged for valid measurements. Missing measurements no longer enter
-   subtraction or falsely imply that the requested target was reached.
+3. **`cover.py` `_current_state`:** compare target and actual only when actual is
+   known. Existing within-five-point completion logic is unchanged.
 
-4. **`is_closed`: return `None` for an unknown position.** Home Assistant can then
-   represent uncertainty instead of receiving a misleading closed/open endpoint.
+4. **`cover.py` `is_closed`:** return `None` for an unknown position.
 
-5. **`status_updated`: validate a numeric measurement before inversion.** Only
-   values in `[0, 100]` are inverted and stored. Missing values, out-of-range
-   numbers, NaN and infinity leave the last measurement untouched. If no actual
-   measurement has arrived, it stays unknown. The pre-existing boolean/enum
-   conversion and time-based estimation are preserved; this is not a redesign
-   of those modes. The hotfix does not read the target DP as an actual position.
+5. **`cover.py` `status_updated`:** remove the synthetic `50` fallback. A moving
+   boolean/string report keeps the last observed position during normal live
+   updates. A stopped closed/open boolean/string report still maps to 0/100.
+   Numeric measurements are validated in `[0, 100]` before inversion and storage;
+   missing, invalid, NaN and infinite values leave the last measurement untouched
+   during normal updates. On reconnect (`self._device.is_connecting`), the fresh
+   packet replaces the previous-session state and clears the cached measured
+   position, action and target if the packet has no valid measured position.
+   Timed covers keep their original previous-state comparison. Missing DP3 is
+   never replaced by the target DP.
 
-6. **`update_state`: accept an absolute target without a known starting position.**
-   `async_set_cover_position` still sends the normal target, with the existing
-   inversion, to the configured target DP. The bookkeeping stores the target but
-   skips direction arithmetic if actual position is unknown. Here `STATE_STOPPED`
-   is an internal tracking fallback: this branch sends **no additional Stop
-   command**, does not claim measured motion, and does not move the displayed
-   fabric to the requested target.
+6. **`cover.py` `update_state`:** accept an absolute target without a known
+   starting position. `async_set_cover_position` still sends the normal target
+   with inversion. Bookkeeping skips direction arithmetic if actual position is
+   unknown, sends no extra Stop command, and does not claim measured motion.
 
-The leading version marker identifies this local patch. It is not a substitute
-for comparing the full file or checking a checksum.
+7. **`coordinator.py` `_make_connection`:** clear the old device `_status` cache
+   before dispatching the initial connection status. Fresh connection status
+   cannot resurrect a stale position DP from the previous session.
 
-## Reproduce the known version
+8. **`entity.py` `_update_handler`:** when `self._device.is_connecting` is true,
+   replace the entity `_status` cache with the fresh dispatch instead of merging
+   it. An empty reconnect dispatch still calls `status_updated()` so the cover
+   clears its stale position and action. Incremental live updates still merge
+   normally. This removes stale cached DPs even after a short reconnect that
+   happens before delayed unavailability.
+
+The leading version marker in each file identifies the hotfix. It is not a
+substitute for comparing the full files or checking checksums.
+
+## Reproduce the installed version
 
 Run from this configuration repository with Python 3.10+ and Git. The commands
 below create a temporary working directory; they do not contact a curtain or
 modify Home Assistant.
 
 ```bash
-curtain_work=$(mktemp -d)
-mkdir -p "$curtain_work/custom_components/localtuya"
-curl --fail --location --retry 2 --max-time 30 \
-  https://raw.githubusercontent.com/xZetsubou/hass-localtuya/3d0c0ec737b59ebfb1eea65df42f5d902eafaecc/custom_components/localtuya/cover.py \
-  --output "$curtain_work/custom_components/localtuya/cover.py"
+localtuya_work=$(mktemp -d)
+mkdir -p "$localtuya_work/source" "$localtuya_work/patched"
+base="https://raw.githubusercontent.com/xZetsubou/hass-localtuya/7f3be1999f581863ffa984e86ed359857f8bcab1/custom_components/localtuya"
+for file in cover.py entity.py coordinator.py; do
+  curl --fail --location --retry 2 --max-time 30 \
+    "$base/$file" --output "$localtuya_work/source/$file"
+done
+printf '%s  %s\n' \
+  e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9 "$localtuya_work/source/cover.py" \
+  0d8dd10ed6bae58d5a8d0ff693dba93c8b79f0eb3dd9dfdf69a0d6130f19784b "$localtuya_work/source/entity.py" \
+  da2b6bac4ea47a168e32fb1093afca69454fce34958e1eb2dc2a62f8929b8585 "$localtuya_work/source/coordinator.py" \
+  | sha256sum --check
 
-LOCAL_TUYA_COVER_SOURCE="$curtain_work/custom_components/localtuya/cover.py" \
+LOCAL_TUYA_COVER_SOURCE="$localtuya_work/source/cover.py" \
   python3 -m unittest discover -s tests -p 'test_localtuya_cover_patch*.py' -v
 
 python3 tools/patch_localtuya_cover.py \
-  "$curtain_work/custom_components/localtuya/cover.py" \
-  "$curtain_work/cover.patched.py"
+  "$localtuya_work/source" "$localtuya_work/patched"
 ```
 
-The artifact regression verifies the original hash before applying the patch,
-then checks both the installed output hash and exact reversal to the original.
+The artifact regression verifies the original hashes before applying the patch,
+then checks all installed output hashes and exact reversal to the originals.
 The generator alone checks expected source fragments, **not the entire upstream
 version**. A successful generation or `git apply --check` on another version is
 not evidence that it is compatible.
 
 ## Port the logic after a HACS update
 
-1. Save the newly installed, unmodified `cover.py` and `manifest.json` outside
-   `custom_components/localtuya`, plus the current HA configuration backup. Record
-   the HACS version, corresponding upstream commit and file SHA256. Preserve that
-   **new-version original** for rollback. A copy with our marker is not a clean
-   upstream baseline; locate the matching unmodified release instead.
+1. Save the newly installed unmodified `cover.py`, `entity.py`,
+   `coordinator.py` and `manifest.json` outside `custom_components/localtuya`,
+   plus the current HA configuration backup. Record the HACS version, upstream
+   commit and file SHA256 values. Preserve that **new-version original** for
+   rollback.
 
-2. Compare three things: the pinned original above, this diff, and the new
-   upstream `cover.py`. Inspect the constructor, position storage, state/closed
-   properties, packet handling and absolute-command bookkeeping. If upstream
-   already handles the missing-position case correctly, test it without adding
-   the old patch or its marker.
+2. Compare the pinned original and this diff with the new upstream files.
+   Inspect the constructor, position storage, state/closed properties, packet
+   handling, `_update_handler` cache behavior and `_make_connection` status
+   dispatch. If upstream already handles these cases correctly, test it without
+   adding the old patch.
 
-3. If the bug remains, implement the six behavioral requirements above on a copy
-   of the **new** file. Keep its new APIs, command transport, features and upstream
-   fixes. Do not force old hunks, replace the entire new file with the old patched
-   file, or weaken a numeric guard just to make the patch apply.
+3. If a bug remains, implement the eight behavioral requirements above on a copy
+   of the **new** files. Keep new APIs, command transport, features and upstream
+   fixes. Do not replace the whole integration with old files.
 
-4. Test that candidate directly, without running the old generator on it:
+4. Test that candidate directly without running the old generator:
 
    ```bash
-   LOCAL_TUYA_COVER_SOURCE=/private/new-release/cover.py \
-   LOCAL_TUYA_COVER_CANDIDATE=/private/new-release/cover.ported.py \
+   LOCAL_TUYA_COVER_SOURCE=/private/new/cover.py \
+   LOCAL_TUYA_COVER_CANDIDATE=/private/new/cover.ported.py \
      python3 -m unittest discover -s tests -p test_localtuya_cover_patch.py -v
-   python3 -m py_compile /private/new-release/cover.ported.py
+   python3 -m py_compile /private/new/cover.ported.py
    ```
 
-   Replace the example paths with the original and reviewed candidate copies.
-   Candidate mode runs the behavior cases and skips only the old generator's
-   idempotence check. If upstream class APIs changed, adapt the test harness to
-   them while retaining the behavioral assertions. These focused tests do not
-   replace a full HA load and service check.
-
-5. For the new supported release, add a newly named diff and baseline metadata;
+   For a new supported release, add a newly named diff and baseline metadata;
    retain this historical pair. Update the generator, pinned-source CI download
-   and checksum, and artifact regression together. Verify that the new diff
-   reproduces the reviewed candidate and reverses exactly to its own original.
-   Commit the new rationale, tests and provenance before treating the port as
-   reproducible.
+   and checksums, and artifact regression together.
 
-6. Back up the deployed file, install the reviewed candidate atomically, run HA
-   configuration validation, and restart once when no update or active device
-   sequence is running. Verify that command-only packets load without exceptions,
-   unknown stays unknown, partial packets retain the last measurement, and a
-   newly reported position updates normally. Coordinate any physical movement
-   test with the household. Rollback restores the saved **new-version original**
-   and restarts HA; do not roll back the rest of the integration to an older file
-   set accidentally.
+5. Back up the deployed files, install the reviewed outputs atomically, run HA
+   configuration validation, and restart once when no automation/script, update
+   or backup is running. Verify that command-only packets load without
+   exceptions, unknown stays unknown, partial packets retain the last
+   measurement, reconnect does not reuse a stale position, and a newly reported
+   position updates normally. Rollback restores the saved originals and
+   restarts HA.
 
 ## Related logic that must remain consistent
-
-The LocalTuya diff fixes packet handling; the surrounding behavior has separate
-owners and must not be moved into the transport hotfix:
 
 - [Office template](../../config/covers.yaml), `office_curtains_r`: a valid
   `raw_state` from an active, non-restored motor keeps commands available even
   without a percentage. Missing actual position renders `none`; actual values
-  retain the existing `100 - actual` transformation. Open/Close remain reversed
-  for this particular motor. See the [HA template regression](../../tests/test_office_cover_template.py).
-- The separately deployed floorplan integration
-  separates motor availability from position, retains measured positions across
-  power loss, labels remembered values, and keeps the recorded 45-second warm-up
-  when a guard becomes unavailable. Its `curtains.py`, `curtain-state.js` and
-  `static/panel.js` contain that logic. No target is used as a fabric measurement.
+  retain the existing `100 - actual` transformation.
+- [Curtain voice controls](../../config/packages/curtain_voice_controls.yaml):
+  guard-aware synthetic covers persist the last trusted position, ignore
+  unavailable and reconnect-50 readings, and calibrate Kitchen endpoints.
 - Device mappings remain in LocalTuya runtime configuration. Office uses command
   DP1, actual DP3, target DP2, inverted positioning, and no stop-switch DP3.
   Kitchen uses command DP101, actual DP102, target DP104 and inverted positioning.
   These are device-specific observations, not defaults to impose on other motors.
-  HACS normally replaces integration code rather than these mappings; verify
-  them separately if the integration migrates its configuration.
+  HACS normally replaces integration code rather than these mappings.
 
 No full third-party source, local keys, cloud credentials or runtime storage is
 included in this kit. Nothing here automatically patches future HACS releases.
