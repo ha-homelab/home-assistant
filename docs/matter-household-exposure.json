@@ -157,35 +157,35 @@
       "name": "Range Hood"
     },
     {
-      "entity_id": "cover.living_light_curtains_r",
+      "entity_id": "cover.curtain_voice_living_sheer",
       "name": "Living Sheer Curtains"
     },
     {
-      "entity_id": "cover.living_curtains_r",
+      "entity_id": "cover.curtain_voice_living",
       "name": "Living Curtains"
     },
     {
-      "entity_id": "cover.dining_curtains_r",
+      "entity_id": "cover.curtain_voice_dining",
       "name": "Dining Curtains"
     },
     {
-      "entity_id": "cover.kitchen_curtains_r",
+      "entity_id": "cover.curtain_voice_kitchen",
       "name": "Kitchen Curtains"
     },
     {
-      "entity_id": "cover.bedroom_curtains_r",
+      "entity_id": "cover.curtain_voice_bedroom",
       "name": "Bedroom Curtains"
     },
     {
-      "entity_id": "cover.studio_curtains",
+      "entity_id": "cover.curtain_voice_studio",
       "name": "Studio Curtains"
     },
     {
-      "entity_id": "cover.mishka_curtains_one_l",
+      "entity_id": "cover.curtain_voice_mishka_one",
       "name": "Mishka Curtains 1"
     },
     {
-      "entity_id": "cover.mishka_curtains_two_l",
+      "entity_id": "cover.curtain_voice_mishka_two",
       "name": "Mishka Curtains 2"
     },
     {

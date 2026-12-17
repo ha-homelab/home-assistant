@@ -49,10 +49,17 @@ jobs:
         run: node tests/radio_console_card.cjs
       - name: Fetch pinned LocalTuya source for hotfix regression tests
         run: |
-          curl --fail --location --retry 2 --max-time 30 \
-            https://raw.githubusercontent.com/xZetsubou/hass-localtuya/3d0c0ec737b59ebfb1eea65df42f5d902eafaecc/custom_components/localtuya/cover.py \
-            --output "$RUNNER_TEMP/localtuya-cover.py"
-          echo "e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9  $RUNNER_TEMP/localtuya-cover.py" | sha256sum --check
+          localtuya_dir="$RUNNER_TEMP/localtuya-src"
+          mkdir -p "$localtuya_dir"
+          localtuya_base="https://raw.githubusercontent.com/xZetsubou/hass-localtuya/7f3be1999f581863ffa984e86ed359857f8bcab1/custom_components/localtuya"
+          for source_file in cover.py entity.py coordinator.py; do
+            curl --fail --location --retry 2 --max-time 30 \
+              "$localtuya_base/$source_file" \
+              --output "$localtuya_dir/$source_file"
+          done
+          echo "e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9  $localtuya_dir/cover.py" | sha256sum --check
+          echo "0d8dd10ed6bae58d5a8d0ff693dba93c8b79f0eb3dd9dfdf69a0d6130f19784b  $localtuya_dir/entity.py" | sha256sum --check
+          echo "da2b6bac4ea47a168e32fb1093afca69454fce34958e1eb2dc2a62f8929b8585  $localtuya_dir/coordinator.py" | sha256sum --check
       - name: Fetch pinned Vehicle Info Card for JavaScript regression tests
         run: |
           cache_dir="$HOME/.cache/ha-ci-sources"
@@ -76,7 +83,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
         env:
           LG_REMOTE_CONTROL_SOURCE: ${{ runner.temp }}/lg-remote-control.js
-          LOCAL_TUYA_COVER_SOURCE: ${{ runner.temp }}/localtuya-cover.py
+          LOCAL_TUYA_COVER_SOURCE: ${{ runner.temp }}/localtuya-src/cover.py
           VEHICLE_INFO_CARD_SOURCE: ${{ runner.temp }}/vehicle-info-card.js
       - name: Scan source and comments with the pinned secret scanner
         run: |
@@ -142,6 +149,14 @@ jobs:
           --entrypoint python
           ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
           -m unittest discover -s tests -p test_living_curtain_morning.py -v
+      - name: Verify curtain calibration and bogus-position filtering without hardware I/O
+        if: ${{ inputs.run-maintenance-runtime }}
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp:rw --env REQUIRE_HA_RUNTIME=1
+          --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace
+          --entrypoint python
+          ghcr.io/home-assistant/home-assistant@sha256:612d76760b544cb40b7ba01387fdac964c59a6a550a50a4d30b4773c822d2918
+          -m unittest discover -s tests -p test_curtain_calibration.py -v
       - name: Verify LG wake, Harmony fallback and OTT Power without hardware I/O
         if: ${{ inputs.run-maintenance-runtime }}
         run: >-

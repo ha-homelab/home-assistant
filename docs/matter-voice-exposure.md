@@ -170,15 +170,93 @@ not a complete replacement for private bridge configuration or identity storage.
 ## Exposure scope
 
 The manifest contains household lights, deliberately assigned power relays,
-curtains and the thermostat. Infrastructure power, unmapped spare outputs,
-duplicate wrappers and maintenance buttons are outside this change. Existing
-previously published controls remain intact.
+guard-aware curtain covers and the thermostat. Infrastructure power,
+unmapped spare outputs, duplicate wrappers and maintenance buttons are outside
+this change. Existing previously published controls remain intact.
 
-This is an additive exposure tool, not a schedule or an automation replacement.
-It does not modify room/global Sticky rules, motion timeouts or manual-opening
-policies. A voice command is an explicit controller action: exposing Studio
-Curtains does not restore its retired automatic morning-opening rule. The
-manifest uses the current `cover.studio_curtains`, not the former office cover.
+## Curtain voice controls
+
+The eight live curtain cover endpoints in Matter were replaced by eight
+guard-aware template covers named Living Curtains, Living Sheer Curtains,
+Dining Curtains, Kitchen Curtains, Bedroom Curtains, Studio Curtains, Mishka
+Curtains 1 and Mishka Curtains 2. Each template cover has
+`device_class: curtain` and is exposed as a Matter WindowCovering, so Alexa and
+Google Home show curtains with open/close commands instead of outlets. The
+underlying physical `cover.*` entities and the internal action scripts are not
+exposed to Matter.
+
+The template covers in `config/packages/curtain_voice_controls.yaml` are the
+canonical synthetic curtains. They keep the archived per-curtain calibration:
+direction inversion for Living Curtains, Dining Curtains and Bedroom Curtains,
+and endpoint calibration that maps near-closed/near-open motor reports to 0/100.
+Most covers snap 1 percent or less to 0 and 99 percent or more to 100. Kitchen
+was measured live on 2026-12-17: full closed reported 2 to 3 percent and full
+open reported 97 percent, so Kitchen snaps 3 or less to 0 and 97 or more to 100.
+Mishka Curtains 1 and 2 were measured live in the same test; they reported
+exactly 0 at full closed and 100 at full open. The old
+`cover.office_curtains_r` wrapper keeps its inversion and the same 1/99 endpoint
+snap. The same calibration is used by the position projection and the
+save-position automation. They talk directly to the physical motors, and the
+guard and RF logic lives in each cover action. For the kitchen, dining, bedroom,
+studio and Mishka curtains, if the guard is not already on the action turns it
+on and waits 40 seconds before sending the requested open or close command. For
+the two living-room curtains, the action calls `esphome.rf_send_dooya_code` with
+the existing learned RF profile 4 seconds after guard power-on, and the normal
+Wi-Fi cover command repeats it at 40 seconds. If the guard is already on, the
+command is sent without the warm-up delay. The guard is left on after movement;
+these covers do not change the existing room or global Sticky policies,
+schedules or motor warm-up rules.
+
+Guard and target mappings:
+
+- Living Curtains → `switch.living_guard`, `cover.living_curtains_l` (position inverted)
+- Living Sheer Curtains → `switch.living_guard`, `cover.living_light_curtains_l`
+- Dining Curtains → `switch.dining_guard`, `cover.dining_curtains_l` (position inverted)
+- Kitchen Curtains → `switch.kitchen_guard`, `cover.kitchen_curtains_l`
+- Bedroom Curtains → `switch.bedroom_guard`, `cover.bedroom_curtains_l` (position inverted)
+- Studio Curtains → `switch.studio_guard`, `cover.studio_curtains`
+- Mishka Curtains 1 and 2 → `switch.mishka_guard`,
+  `cover.mishka_curtains_one_l` and `cover.mishka_curtains_two_l`
+
+The template covers are always available. Each cover stores the last trusted
+position in `input_number.curtain_voice_*_position` and the open/closed helper
+in `input_boolean.curtain_voice_*_open`. These helpers restore after a Home
+Assistant restart, so the published position survives a restart and guard-off
+periods. When the guard is on, the physical cover is registered and reporting,
+at least 50 seconds have passed since guard power-on, and its state is steady
+`open` or `closed` (not `opening`/`closing`), the cover projects the physical
+position (with inversion where needed). Kitchen also trusts an
+`opening`/`closing` report when the calibrated value is at its full endpoint,
+because Kitchen stays in `opening`/`closing` at its 97/3 endpoints. Otherwise it
+keeps the stored position. Unavailable covers (for example while the Mishka
+guard is off) are ignored. A 50 percent reading that arrives together with a
+state change, as LocalTuya does on reconnect, is also ignored even after the
+50-second warm-up; a 50 percent position update while the state stays unchanged
+is accepted. The published cover keeps the last remembered position in these
+filtered cases.
+
+The automation `curtain_voice_save_position` also saves a trusted physical
+position into the stored helpers when the guard is on and the reading passes the
+same checks. Each template cover implements `set_cover_position`. For a requested
+percentage between 1 and 99 it stores the requested position, turns the room
+guard on when it was off, waits 40 seconds for warm-up, waits up to 180 seconds
+for the physical cover to become registered in Home Assistant, and then sends
+the exact percentage directly to the motor (with inversion where needed).
+Intermediate positions use Wi-Fi only; the living-room RF command supports only
+full open and full close. Full open (100) and full close (0) keep the fast path.
+
+The former synthetic entities `cover.living_light_curtains_r`,
+`cover.living_curtains_r`, `cover.dining_curtains_r`,
+`cover.kitchen_curtains_r` and `cover.bedroom_curtains_r` in
+`config/covers.yaml` are now thin compatibility delegates to the published
+covers, so floorplan, dashboards and existing tools keep working with the same
+saved positions. `cover.office_curtains_r` remains unchanged.
+
+This is an additive exposure tool, not a schedule or a replacement for the
+existing automations. It does not modify room/global Sticky rules, motion
+timeouts or manual-opening policies. A voice command is an explicit controller
+action: exposing Studio Curtains does not restore its retired automatic
+morning-opening rule.
 
 Bath 2 is outside these 46 additions. Its current HA control is `light.bath_2`,
 backed by the hidden `switch.bath_2`; the old `switch.bath2` is retired. Do not add
@@ -187,8 +265,9 @@ includes and endpoints, it cannot repair an old Bath 2 bridge binding by itself.
 Review that binding separately before expanding this manifest.
 
 Do not replace the manifest with `*` or broad `button.*`/`automation.*` filters.
-HAMH represents buttons, scripts, scenes and automations as momentary outlets;
-a voice “turn on” executes their action. Controller support also varies for
+Scripts, buttons, scenes and automations are not accepted by the manifest;
+HAMH represents them as momentary outlets, which does not fit the curtain
+switch controls. Controller support also varies for
 sensors, appliances and media players. Full vacuum voice support can require
 one-device server-mode bridges, so this manifest does not change the robot
 vacuum topology. See [supported device mappings](https://riddix.github.io/home-assistant-matter-hub/supported-device-types).

@@ -1,12 +1,32 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "upstream_repository": "https://github.com/xZetsubou/hass-localtuya",
-  "upstream_tag": "2026.7.0",
-  "manifest_version": "2026.07.0",
-  "upstream_commit": "3d0c0ec737b59ebfb1eea65df42f5d902eafaecc",
-  "source_path": "custom_components/localtuya/cover.py",
-  "source_sha256": "e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9",
-  "patched_sha256": "0849c2c0d2e78dd1a1778c44d9396d54040721a428fea899c3a1e6b0f15eea46",
-  "patch_file": "2026.7.0-cover-missing-position.patch",
-  "generator": "tools/patch_localtuya_cover.py"
+  "upstream_tag": "2026.10.0",
+  "manifest_version": "2026.10.0",
+  "upstream_commit": "7f3be1999f581863ffa984e86ed359857f8bcab1",
+  "patch_file": "2026.10.0-localtuya-reconnect-position.patch",
+  "generator": "tools/patch_localtuya_cover.py",
+  "files": [
+    {
+      "name": "cover.py",
+      "source_path": "custom_components/localtuya/cover.py",
+      "source_sha256": "e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9",
+      "patched_sha256": "808500e9bcdb740714628a07f8ee79f0dfee72415efe5c43c5bd59852249cd04",
+      "patcher": "patch_cover"
+    },
+    {
+      "name": "entity.py",
+      "source_path": "custom_components/localtuya/entity.py",
+      "source_sha256": "0d8dd10ed6bae58d5a8d0ff693dba93c8b79f0eb3dd9dfdf69a0d6130f19784b",
+      "patched_sha256": "ab086331a9c6097e5981a1566f8151e21a54fdc918f1794ef95e35ecf88586f7",
+      "patcher": "patch_entity"
+    },
+    {
+      "name": "coordinator.py",
+      "source_path": "custom_components/localtuya/coordinator.py",
+      "source_sha256": "da2b6bac4ea47a168e32fb1093afca69454fce34958e1eb2dc2a62f8929b8585",
+      "patched_sha256": "8d74fc774570a606e8ba12e1c0b1ce36b1b00920c0dd6e353c9c975e76dfd123",
+      "patcher": "patch_coordinator"
+    }
+  ]
 }
