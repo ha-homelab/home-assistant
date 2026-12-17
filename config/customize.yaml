@@ -73,11 +73,11 @@ switch.studio_tv:
 switch.studio_guard:
   friendly_name: "Studio Guard"
 switch.switch01:
-  friendly_name: "Switch01"
+  friendly_name: "Attic lamp"
 switch.switch02:
-  friendly_name: "Switch02"
+  friendly_name: "Attic camera switch"
 switch.switch03:
-  friendly_name: "Switch03"
+  friendly_name: "Mishka room lamp"
 switch.smart_water_timer_smart_water_timer:
   friendly_name: "Smart Water Timer"
 switch.air_purifier_living:

@@ -1,0 +1,91 @@
+# LocalThings reports each cooktop burner and the range hood separately.
+# Notify on confirmed on/off edges only, so reconnects do not replay a state.
+automation:
+  - id: ha_homelab_range_local_burner_notifications
+    alias: 'Kitchen: notify when a local range burner changes'
+    description: >-
+      Report each LocalThings burner transition to Chrome through the shared
+      notification router. Respect the household mute. The five burner
+      indicators are independent; their physical positions are not mapped here.
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.samsung_range_tp1x_da_ks_range_0101x_burner_1
+          - binary_sensor.samsung_range_tp1x_da_ks_range_0101x_burner_2
+          - binary_sensor.samsung_range_tp1x_da_ks_range_0101x_burner_3
+          - binary_sensor.samsung_range_tp1x_da_ks_range_0101x_burner_4
+          - binary_sensor.samsung_range_tp1x_da_ks_range_0101x_burner_5
+        from:
+          - 'off'
+          - 'on'
+        to:
+          - 'off'
+          - 'on'
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          burner: "{{ trigger.entity_id.split('_')[-1] }}"
+          state_word: "{{ trigger.to_state.state }}"
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: cooktop
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Kitchen: burner {{ burner }} {{ state_word }}'
+            message: 'Range Local burner {{ burner }} is {{ state_word }}.'
+            data:
+              url: /
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 10
+
+  - id: ha_homelab_range_hood_local_notifications
+    alias: 'Kitchen: notify when the local range hood or lamp changes'
+    description: >-
+      Report LocalThings range-hood fan and lamp transitions to Chrome through
+      the shared notification router. Respect the household mute. Only the
+      local entities are used; the SmartThings copies are not duplicated.
+    triggers:
+      - trigger: state
+        entity_id: fan.samsung_range_hood_ahd_ww_tp1_22_common
+        from:
+          - 'off'
+          - 'on'
+        to:
+          - 'off'
+          - 'on'
+      - trigger: state
+        entity_id: switch.samsung_range_hood_ahd_ww_tp1_22_common_lamp
+        from:
+          - 'off'
+          - 'on'
+        to:
+          - 'off'
+          - 'on'
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          part: "{{ 'lamp' if trigger.entity_id.endswith('_lamp') else 'hood' }}"
+          state_word: "{{ trigger.to_state.state }}"
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: range_hood
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Kitchen: range hood {{ part }} {{ state_word }}'
+            message: 'Range hood Local {{ part }} is {{ state_word }}.'
+            data:
+              url: /
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 10
