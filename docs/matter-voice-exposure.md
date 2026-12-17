@@ -30,10 +30,11 @@ in-memory group until the next restart. See the
 [porch lamp migration record](porch-lamp-migration-2026-11-22.md) for the API calls,
 the alias removal and the evidence.
 
-The manifest now lists 45 controls instead of the original 46: `light.porch_one`
-is gone, `light.backdoor_porch` keeps its existing entry and the porch group lists
-one member. The counts in the dated deployment record below describe the
-2026-10-22 publication, not the current manifest.
+The manifest now lists 46 controls: `light.porch_one` is gone, `light.backdoor_porch`
+keeps its existing entry, the porch group lists one member and the **Guards**
+group (`switch.guards`) was added on 2026-12-17. The counts in the dated
+deployment record below describe the 2026-10-22 publication, not the current
+manifest.
 
 At that publication the individual HA names were aligned with the Matter names,
 the existing Porch area was assigned, and the then-current HA voice aliases were
@@ -48,6 +49,14 @@ Expected commands after each controller has accepted the endpoints include
 “turn on Porch Light” and “turn on Porch Light 2”. The first controls the group,
 the second controls the remaining individual light. “Porch Light 1” no longer
 resolves: that endpoint was removed on 2026-11-22.
+
+## Guards group
+
+The **Guards** switch group is `switch.guards`. It contains `switch.living_guard`,
+`switch.dining_guard`, `switch.mishka_guard`, `switch.kitchen_guard`,
+`switch.bedroom_guard` and `switch.studio_guard`.
+The group switches its members together and is exposed through the same Matter
+bridge as **Guards**.
 
 ## Recorded deployment result — 2026-10-22
 

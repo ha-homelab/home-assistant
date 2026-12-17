@@ -268,7 +268,9 @@ class MatterExposureTest(unittest.TestCase):
         entries = matter.read_manifest(matter.DEFAULT_MANIFEST)
         # 46 controls at the 2026-10-22 publication; light.porch_one became
         # light.backdoor_porch on 2026-11-22, so the porch group lost one member.
-        self.assertEqual(len(entries), 45)
+        # switch.guards was added on 2026-12-17.
+        self.assertEqual(len(entries), 46)
+        self.assertEqual(entries['switch.guards'], 'Guards')
         self.assertNotIn('light.porch_one', entries)
         self.assertEqual(entries['light.backdoor_porch'], 'Backdoor Porch Light')
         self.assertEqual(entries['light.porch_two'], 'Porch Light 2')

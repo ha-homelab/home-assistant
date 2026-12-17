@@ -129,6 +129,10 @@
       "name": "Living TV Power"
     },
     {
+      "entity_id": "switch.guards",
+      "name": "Guards"
+    },
+    {
       "entity_id": "switch.studio_tv",
       "name": "Studio TV Power"
     },
