@@ -189,11 +189,12 @@ The template covers in `config/packages/curtain_voice_controls.yaml` are the
 canonical synthetic curtains. They keep the archived per-curtain calibration:
 direction inversion for Living Curtains, Dining Curtains and Bedroom Curtains,
 and endpoint calibration that maps near-closed/near-open motor reports to 0/100.
-All covers use the same endpoint snap: a motor report of 1 percent or less
-becomes 0, and 99 percent or more becomes 100. This turns the measured Living
-Sheer closed report of 1 percent and open report of 99 percent into exact 0 and
-100, and avoids unverified per-curtain thresholds for Kitchen and Mishka. The
-old `cover.office_curtains_r` wrapper keeps its inversion and the same endpoint
+Most covers snap 1 percent or less to 0 and 99 percent or more to 100. Kitchen
+was measured live on 2026-12-17: full closed reported 2 to 3 percent and full
+open reported 97 percent, so Kitchen snaps 3 or less to 0 and 97 or more to 100.
+Mishka Curtains 1 and 2 were measured live in the same test; they reported
+exactly 0 at full closed and 100 at full open. The old
+`cover.office_curtains_r` wrapper keeps its inversion and the same 1/99 endpoint
 snap. The same calibration is used by the position projection and the
 save-position automation. They talk directly to the physical motors, and the
 guard and RF logic lives in each cover action. For the kitchen, dining, bedroom,
@@ -224,8 +225,15 @@ Assistant restart, so the published position survives a restart and guard-off
 periods. When the guard is on, the physical cover is registered and reporting,
 at least 50 seconds have passed since guard power-on, and its state is steady
 `open` or `closed` (not `opening`/`closing`), the cover projects the physical
-position (with inversion where needed). Otherwise it keeps the stored position. This filters the unavailable readings of powered-off covers and the
-bogus 50 percent readings that living-room motors can report while off.
+position (with inversion where needed). Kitchen also trusts an
+`opening`/`closing` report when the calibrated value is at its full endpoint,
+because Kitchen stays in `opening`/`closing` at its 97/3 endpoints. Otherwise it
+keeps the stored position. Unavailable covers (for example while the Mishka
+guard is off) are ignored. A 50 percent reading that arrives together with a
+state change, as LocalTuya does on reconnect, is also ignored even after the
+50-second warm-up; a 50 percent position update while the state stays unchanged
+is accepted. The published cover keeps the last remembered position in these
+filtered cases.
 
 The automation `curtain_voice_save_position` also saves a trusted physical
 position into the stored helpers when the guard is on and the reading passes the

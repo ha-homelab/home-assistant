@@ -101,13 +101,15 @@ template:
           {% set m = 'cover.living_curtains_l' %}
           {% set g = 'switch.living_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[100 - (p | float), 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[100 - (p | float), 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_living_position') | float(0) | round(0) | int }}
@@ -241,13 +243,15 @@ template:
           {% set m = 'cover.living_light_curtains_l' %}
           {% set g = 'switch.living_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[p | float, 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_living_sheer_position') | float(0) | round(0) | int }}
@@ -381,13 +385,15 @@ template:
           {% set m = 'cover.dining_curtains_l' %}
           {% set g = 'switch.dining_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[100 - (p | float), 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[100 - (p | float), 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_dining_position') | float(0) | round(0) | int }}
@@ -489,14 +495,17 @@ template:
           {% set m = 'cover.kitchen_curtains_l' %}
           {% set g = 'switch.kitchen_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
-             and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and (states(m) in ['open', 'closed']
+                  or (states(m) in ['opening', 'closing'] and (c <= 3 or c >= 97)))
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[p | float, 0] | max, 100] | min %}
-            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
+            {{ 0 if c <= 3 else (100 if c >= 97 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_kitchen_position') | float(0) | round(0) | int }}
           {% endif %}
@@ -597,13 +606,15 @@ template:
           {% set m = 'cover.bedroom_curtains_l' %}
           {% set g = 'switch.bedroom_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[100 - (p | float), 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[100 - (p | float), 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_bedroom_position') | float(0) | round(0) | int }}
@@ -705,13 +716,15 @@ template:
           {% set m = 'cover.studio_curtains' %}
           {% set g = 'switch.studio_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[p | float, 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_studio_position') | float(0) | round(0) | int }}
@@ -813,13 +826,15 @@ template:
           {% set m = 'cover.mishka_curtains_one_l' %}
           {% set g = 'switch.mishka_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[p | float, 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_mishka_one_position') | float(0) | round(0) | int }}
@@ -921,13 +936,15 @@ template:
           {% set m = 'cover.mishka_curtains_two_l' %}
           {% set g = 'switch.mishka_guard' %}
           {% set p = state_attr(m, 'current_position') %}
+          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
           {% set trusted = is_state(g, 'on')
              and states(m) in ['open', 'closed']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and not (p == 50
+                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
-            {% set c = [[p | float, 0] | max, 100] | min %}
             {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_mishka_two_position') | float(0) | round(0) | int }}
@@ -1043,47 +1060,53 @@ automation:
     conditions:
       - condition: template
         value_template: >-
-          {% set guards = {
-            'cover.living_curtains_l': 'switch.living_guard',
-            'cover.living_light_curtains_l': 'switch.living_guard',
-            'cover.dining_curtains_l': 'switch.dining_guard',
-            'cover.kitchen_curtains_l': 'switch.kitchen_guard',
-            'cover.bedroom_curtains_l': 'switch.bedroom_guard',
-            'cover.studio_curtains': 'switch.studio_guard',
-            'cover.mishka_curtains_one_l': 'switch.mishka_guard',
-            'cover.mishka_curtains_two_l': 'switch.mishka_guard'
+          {% set config = {
+            'cover.living_curtains_l': ['switch.living_guard', true, 1, 99, false],
+            'cover.living_light_curtains_l': ['switch.living_guard', false, 1, 99, false],
+            'cover.dining_curtains_l': ['switch.dining_guard', true, 1, 99, false],
+            'cover.kitchen_curtains_l': ['switch.kitchen_guard', false, 3, 97, true],
+            'cover.bedroom_curtains_l': ['switch.bedroom_guard', true, 1, 99, false],
+            'cover.studio_curtains': ['switch.studio_guard', false, 1, 99, false],
+            'cover.mishka_curtains_one_l': ['switch.mishka_guard', false, 1, 99, false],
+            'cover.mishka_curtains_two_l': ['switch.mishka_guard', false, 1, 99, false]
           } %}
           {% set entity = trigger.entity_id %}
-          {% set guard = guards.get(entity) %}
+          {% set cfg = config.get(entity) %}
+          {% set guard = cfg[0] if cfg else none %}
           {% set p = state_attr(entity, 'current_position') %}
-          {{ guard is not none and is_state(guard, 'on')
-             and states(entity) in ['open', 'closed']
+          {% set c = [[((100 - (p | float)) if cfg[1] else (p | float)), 0] | max, 100] | min if cfg and p is number else none %}
+          {{ cfg is not none and is_state(guard, 'on')
              and not state_attr(entity, 'restored')
              and p is number and 0 <= p <= 100
+             and (states(entity) in ['open', 'closed']
+                  or (cfg[4] and states(entity) in ['opening', 'closing'] and (c <= cfg[2] or c >= cfg[3])))
+             and not (p == 50
+                  and as_timestamp(states[entity].last_changed, 0) >= as_timestamp(states[entity].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[guard].last_changed, 0) >= 50
              and as_timestamp(states[entity].last_updated, 0) >= as_timestamp(states[guard].last_changed, 0) }}
     actions:
       - variables:
-          indoor: >-
+          cfg: >-
             {{ {
-              'cover.living_curtains_l': ['living', true],
-              'cover.living_light_curtains_l': ['living_sheer', false],
-              'cover.dining_curtains_l': ['dining', true],
-              'cover.kitchen_curtains_l': ['kitchen', false],
-              'cover.bedroom_curtains_l': ['bedroom', true],
-              'cover.studio_curtains': ['studio', false],
-              'cover.mishka_curtains_one_l': ['mishka_one', false],
-              'cover.mishka_curtains_two_l': ['mishka_two', false]
+              'cover.living_curtains_l': ['living', true, 1, 99, false],
+              'cover.living_light_curtains_l': ['living_sheer', false, 1, 99, false],
+              'cover.dining_curtains_l': ['dining', true, 1, 99, false],
+              'cover.kitchen_curtains_l': ['kitchen', false, 3, 97, true],
+              'cover.bedroom_curtains_l': ['bedroom', true, 1, 99, false],
+              'cover.studio_curtains': ['studio', false, 1, 99, false],
+              'cover.mishka_curtains_one_l': ['mishka_one', false, 1, 99, false],
+              'cover.mishka_curtains_two_l': ['mishka_two', false, 1, 99, false]
             }[trigger.entity_id] }}
+      - variables:
           corrected: >-
             {% set p = state_attr(trigger.entity_id, 'current_position') | float %}
-            {% set c = [[((100 - p) if indoor[1] else p), 0] | max, 100] | min %}
-            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
+            {% set c = [[((100 - p) if cfg[1] else p), 0] | max, 100] | min %}
+            {{ 0 if c <= cfg[2] else (100 if c >= cfg[3] else c | round(0) | int) }}
       - action: input_number.set_value
         target:
-          entity_id: "{{ 'input_number.curtain_voice_' ~ indoor[0] ~ '_position' }}"
+          entity_id: "{{ 'input_number.curtain_voice_' ~ cfg[0] ~ '_position' }}"
         data:
           value: "{{ corrected }}"
       - action: "input_boolean.turn_{{ 'on' if corrected | int > 0 else 'off' }}"
         target:
-          entity_id: "{{ 'input_boolean.curtain_voice_' ~ indoor[0] ~ '_open' }}"
+          entity_id: "{{ 'input_boolean.curtain_voice_' ~ cfg[0] ~ '_open' }}"
