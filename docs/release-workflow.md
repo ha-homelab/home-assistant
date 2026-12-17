@@ -21,9 +21,14 @@ faster queue cleanup. Keep the separate release publication and signing guards
 unchanged: cancellation must still stop those operations.
 
 The optional `change_scope` policy provides exact `documentation_paths`, exact
-`required_paths` for documentation used as a build input, and
-`always_validate_workflows` for independently required checks. Documentation paths
-cannot exempt source, tests, fixtures, build configuration or dependencies.
+`required_paths` for documentation used as a build input,
+`always_validate_workflows` for independently required checks, and
+`platform_paths` naming the exact files and directory prefixes a compiled or
+browser leg observes. The scope job answers a third question from the same diff:
+`platform` is `true` unless the complete change provably touches none of that
+surface, so a consumer that declares nothing keeps every leg running and only the
+consumer can narrow it. Documentation paths cannot exempt source, tests,
+fixtures, build configuration or dependencies.
 Documentation-only PRs may skip expensive validation after explicit opt-in.
 Main-branch release pushes, manual dispatch and scheduled runs keep full
 preparation and qualification. A newer automatic run supersedes unfinished
@@ -352,7 +357,7 @@ device acceptance.
 
 Run `python3 scripts/release.py prepare-version --pr` from the clean default-branch HEAD. The command refreshes tags and opens a PR with synchronized owned version fields. An existing unreleased base is retained; use `--bump minor`, `--bump major`, or `--version X.Y.Z` for explicit intent. See [version plans](VERSIONING.md) for build overlays, the dedicated allocation ledger and recovery.
 
-A local candidate package also needs the saved `.release-plan.json` at its exact source commit. Restore the `version_plan` object from the published `release-manifest.json` as `.release-plan.json` in a disposable checkout. Apply the recorded version fields with `python3 scripts/version_plan.py sync --root . --plan .release-plan.json` before `release.py package`; do not invent a tag or native counter locally. Ordinary development builds can use the project's native build command and explicitly local version identity.
+A local candidate package also needs the saved `.release-plan.json` at its exact source commit. Restore the `version_plan` object from the published `release-manifest.json` as `.release-plan.json` in a disposable checkout. Apply the recorded version fields with `python3 scripts/apply_release_plan.py --root . --plan .release-plan.json` before `release.py package`; do not invent a tag or native counter locally. Ordinary development builds can use the project's native build command and explicitly local version identity.
 
 ### Migrate package receipt identity without replacing the release engine
 

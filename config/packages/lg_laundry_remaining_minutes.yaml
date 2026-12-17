@@ -16,7 +16,13 @@
 # Entities (read-only):
 #   sensor.washer_minutes_left / sensor.dryer_minutes_left   integer minutes
 #   sensor.washer_finish_at    / sensor.dryer_finish_at      timestamp ETA
+#   binary_sensor.lg_laundry_cloud_down                    cloud path broken
 # Attributes: cloud_minutes, cloud_age_min, run_state, stale
+#
+# The cloud_down sensor exists because the integration rewrites the LG value on
+# every 300 s poll while the path works, so a value frozen on an IDLE machine
+# means the cloud path broke. It is a state, not an edge: after a restart with
+# an already frozen value there is no edge to catch, but the sensor is still on.
 
 template:
   - sensor:
@@ -93,3 +99,16 @@ template:
         state: >-
           {% from 'lg_laundry.jinja' import finish_at %}
           {{ finish_at('sensor.dryer_remaining_time') }}
+
+  - binary_sensor:
+      - name: LG laundry cloud down
+        unique_id: lg_laundry_cloud_down
+        default_entity_id: binary_sensor.lg_laundry_cloud_down
+        icon: mdi:cloud-alert
+        state: >-
+          {{ (states('sensor.washer_run_state') in ['Standby', 'End', 'Paused', 'Error', 'Off',
+                                                    '-', 'unknown', 'unavailable', 'none', '']
+              and (state_attr('sensor.washer_minutes_left', 'cloud_age_min') | float(0)) > 240)
+             or (states('sensor.dryer_run_state') in ['Standby', 'End', 'Paused', 'Error', 'Off',
+                                                      '-', 'unknown', 'unavailable', 'none', '']
+              and (state_attr('sensor.dryer_minutes_left', 'cloud_age_min') | float(0)) > 240) }}

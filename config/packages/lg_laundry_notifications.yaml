@@ -1,0 +1,243 @@
+# LG laundry (ThinQ2, via smartthinq_sensors) - four informational notifications.
+#
+# 1. A washer or dryer cycle finished. The integration reports this through
+#    binary_sensor.washer_wash_completed / binary_sensor.dryer_dry_completed.
+#    Only a known off -> on edge counts, so a restart, a cloud reconnect or an
+#    attribute update cannot replay an old completion.
+# 2. The LG cloud stopped updating during a running cycle. The minutes-left
+#    sensors in lg_laundry_remaining_minutes.yaml set the `stale` attribute only
+#    while the machine runs and the cloud has been silent for longer than the
+#    cycle could last. The shown minutes are then a guess, so the owner is told
+#    once per silence period.
+# 3. An appliance reported an error, with the integration's error text when it
+#    has one. A known off -> on edge only, so a reconnect cannot replay it.
+# 4. The LG cloud is silent while the machine is idle. A healthy integration
+#    rewrites the value every 300 s, so a frozen value on an idle machine means
+#    the cloud path itself broke and the cycle messages would never arrive.
+#    binary_sensor.lg_laundry_cloud_down carries that state; a 30-minute check
+#    reports it once per six hours, also after a restart. The check runs on the
+#    clock at :00 and :30 only, so reloading the automations does not send.
+#
+# Both rules use the shared script.notify_optional router: one Chrome delivery
+# plus the router's single Vitaly iPhone Air copy. The household mute
+# input_boolean.notifications_off applies. These are informational cloud
+# messages, not safety alarms, and they never control the appliances.
+
+automation:
+  - id: ha_homelab_lg_laundry_cycle_finished_notifications
+    alias: 'Laundry: notify when a washer or dryer cycle finishes'
+    description: >-
+      Report a finished washer or dryer cycle through the shared notification
+      router. The trigger is a known off to on edge of the LG completion
+      binary sensor, so recovery from unknown or unavailable does not replay an
+      old completion. The household mute applies.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.washer_wash_completed
+        from: 'off'
+        to: 'on'
+        id: washer
+      - trigger: state
+        entity_id: binary_sensor.dryer_dry_completed
+        from: 'off'
+        to: 'on'
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          label: "{{ 'Washing' if trigger.id == 'washer' else 'Drying' }}"
+          finished: >-
+            {% set end = state_attr('sensor.' ~ machine, 'end_time') %}
+            {{ '' if end in [none, '-', 'unknown', 'unavailable', 'none', '']
+               else 'at ' ~ (as_timestamp(end) | timestamp_custom('%H:%M', true)) }}
+          course: >-
+            {% set ns = namespace(name='') %}
+            {% for candidate in [states('sensor.' ~ machine ~ '_current_course'),
+                                 state_attr('sensor.' ~ machine, 'current_course')] %}
+              {% if ns.name == '' and candidate not in [none, '-', 'unknown',
+                                                       'unavailable', 'none', ''] %}
+                {% set ns.name = candidate %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.name }}
+          program: "{{ '' if not course else 'Program: ' ~ course ~ '.' }}"
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: {{ label }} finished'
+            message: >-
+              The {{ machine }} cycle finished{% if finished %} {{ finished }}{% endif %}.{% if program %} {{ program }}{% endif %}
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_cloud_silent_notifications
+    alias: 'Laundry: notify when the LG cloud stops updating during a cycle'
+    description: >-
+      Report a stale minutes-left value once per silence period. The sensors set
+      stale only while the machine runs and the LG cloud has sent no new value
+      for longer than the remaining cycle could last. Repeated attribute updates
+      with stale still true do not send again; a later false to true edge is a
+      new silence period. The household mute applies.
+    triggers:
+      - trigger: state
+        entity_id: sensor.washer_minutes_left
+        attribute: stale
+        from: false
+        to: true
+        id: washer
+      - trigger: state
+        entity_id: sensor.dryer_minutes_left
+        attribute: stale
+        from: false
+        to: true
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          age: >-
+            {{ state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min')
+               | float(0) | round(0) | int }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: LG cloud stopped updating'
+            message: >-
+              The {{ machine }} cycle is running, but the LG cloud sent no new
+              value for {{ age }} minutes. The minutes left may be wrong.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_error_notifications
+    alias: 'Laundry: notify when an LG appliance reports an error'
+    description: >-
+      Report an appliance error through the shared notification router. The
+      integration sets binary_sensor.washer_error_state or
+      binary_sensor.dryer_error_state and exposes the text in
+      sensor.<machine>_error_message. Only a known off to on edge counts, so a
+      restart or a cloud reconnect does not replay an old error. The household
+      mute applies. This rule never clears or restarts the appliance.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.washer_error_state
+        from: 'off'
+        to: 'on'
+        id: washer
+      - trigger: state
+        entity_id: binary_sensor.dryer_error_state
+        from: 'off'
+        to: 'on'
+        id: dryer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+    actions:
+      - variables:
+          machine: "{{ 'washer' if trigger.id == 'washer' else 'dryer' }}"
+          detail: >-
+            {% set text = states('sensor.' ~ machine ~ '_error_message') %}
+            {{ '' if text in ['-', 'unknown', 'unavailable', 'none', ''] else ': ' ~ text }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: {{ machine | capitalize }} error'
+            message: >-
+              The {{ machine }} stopped with an error{{ detail }}.
+              Check the appliance before the load sits.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_lg_laundry_cloud_dead_notifications
+    alias: 'Laundry: notify when the LG cloud is silent while idle'
+    description: >-
+      A working LG path rewrites the value on every 300 s poll, so a value
+      frozen on an IDLE machine means the cloud path broke, for example an
+      expired token. This checks binary_sensor.lg_laundry_cloud_down at :00 and
+      :30 as a state, not an edge, so it also works after a restart that begins
+      with an already frozen value. The trigger is time based, so loading or
+      reloading the automations sends nothing. The automation's own
+      last_triggered keeps one message per six hours of silence; keep the alias,
+      because that condition reads the entity id derived from it, and a test
+      fails if the two drift apart. A running machine is left to the stale rule.
+      The household mute applies.
+    triggers:
+      # /30 means minutes divisible by 30, so :00 and :30. A time trigger is
+      # scheduled from the clock and never runs because the automations were
+      # loaded or reloaded; a test pins that.
+      - trigger: time_pattern
+        minutes: /30
+    conditions:
+      - condition: state
+        entity_id: input_boolean.notifications_off
+        state: 'off'
+      - condition: state
+        entity_id: binary_sensor.lg_laundry_cloud_down
+        state: 'on'
+      - condition: template
+        value_template: >-
+          {% set last = state_attr('automation.laundry_notify_when_the_lg_cloud_is_silent_while_idle',
+                                   'last_triggered') %}
+          {{ last is none or (now() - last).total_seconds() > 6 * 3600 }}
+    actions:
+      - variables:
+          down: >-
+            {% set ns = namespace(machines=[]) %}
+            {% for machine in ['washer', 'dryer'] %}
+              {% if states('sensor.' ~ machine ~ '_run_state') in ['Standby', 'End', 'Paused',
+                                                                  'Error', 'Off', '-', 'unknown',
+                                                                  'unavailable', 'none', '']
+                    and (state_attr('sensor.' ~ machine ~ '_minutes_left', 'cloud_age_min') | float(0)) > 240 %}
+                {% set ns.machines = ns.machines + [machine] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.machines | join(' and ') }}
+          hours: >-
+            {{ ([state_attr('sensor.washer_minutes_left', 'cloud_age_min') | float(0),
+                 state_attr('sensor.dryer_minutes_left', 'cloud_age_min') | float(0)]
+                | max / 60) | round(1) }}
+      - action: script.notify_optional
+        data:
+          notify_service: html5.send_message
+          notification_category: laundry
+          notify_data:
+            entity_id: notify.chrome
+            title: 'Laundry: LG cloud is silent'
+            message: >-
+              The LG cloud sent no new data about the {{ down }} for {{ hours }}
+              hours while idle. Cycle notifications may stop arriving.
+              Check the LG integration.
+            data:
+              url: /
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
