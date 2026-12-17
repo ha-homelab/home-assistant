@@ -12,8 +12,10 @@ than follow the previously named physical plugs.
   **Studio Guard**. Right and left were confirmed by the owner.
 - The former standalone Recliner, Living lamp and Studio Guard plugs remain
   registered and enabled as `switch.switch01`, `switch.switch02` and
-  `switch.switch03`, respectively. Their device and integration display names
-  are Switch01, Switch02 and Switch03.
+  `switch.switch03`, respectively. On 2026-12-14 the owner renamed them
+  **Attic lamp**, **Attic camera switch** and **Mishka room lamp**. The third
+  plug is now exposed as `light.mishka_room_lamp` through the Switch as X
+  helper; its original switch entity is hidden from the entity list.
 - The old LocalTuya AirBnB TV remains registered. Its active dashboard and other
   control references are replaced by Studio TV. Retaining the old device does
   not mean it should remain a target for the TV role.
@@ -126,9 +128,9 @@ and hardware identities remain private runtime data.
 
 ## Dashboard controls for retained plugs
 
-The main storage-mode Overview dashboard's Lighting view keeps Switch01,
-Switch02, Switch03, z01, Switch04, Switch05, Switch06 and Switch07 after the
-bottom Garage Floodlight row, in that order. Switch06 is the former s6 device;
+The main storage-mode Overview dashboard's Lighting view keeps Attic lamp,
+Attic camera switch, Mishka room lamp, z01, Switch04, Switch05, Switch06 and
+Switch07 after the bottom Garage Floodlight row, in that order. Switch06 is the former s6 device;
 Switch07 is the former standalone Air Purifier Living. Each appears exactly
 once as a normal row in the existing entities card.
 
