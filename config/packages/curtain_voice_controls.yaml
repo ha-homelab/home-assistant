@@ -1,42 +1,34 @@
-# Voice-friendly curtain actions for the Matter bridge.
-# A requested action checks the room's guard outlet: if it is not on, the
-# script turns it on, waits 40 seconds for the motor/network, then asks the
-# targeted cover to open or close. The guard is left on after movement.
-# Each exposed template cover reports device_class curtain, so Matter
-# controllers show curtains with open/close commands instead of outlets.
+# Voice-friendly curtain covers for the Matter bridge.
+# These are the canonical synthetic curtains. They persist the last trusted
+# position in input_number helpers across restarts, filter unavailable or bogus
+# physical readings while the room guard is off (and the first 50 seconds after
+# guard power-on), and talk directly to the physical motors with inversion.
+# Guard power and living-room RF logic live directly in each cover action.
 input_boolean:
   curtain_voice_living_open:
     name: Curtain voice living open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_living_sheer_open:
     name: Curtain voice living sheer open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_dining_open:
     name: Curtain voice dining open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_kitchen_open:
     name: Curtain voice kitchen open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_bedroom_open:
     name: Curtain voice bedroom open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_studio_open:
     name: Curtain voice studio open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_mishka_one_open:
     name: Curtain voice Mishka one open (internal)
     icon: mdi:curtains
-    initial: false
   curtain_voice_mishka_two_open:
     name: Curtain voice Mishka two open (internal)
     icon: mdi:curtains
-    initial: false
 
 input_number:
   curtain_voice_living_position:
@@ -104,360 +96,51 @@ template:
         device_class: curtain
         icon: mdi:curtains
         availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.living_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_living_open', 'on') else 'closed' }}
-          {% endif %}
+        state: "{{ 'closed' if states('input_number.curtain_voice_living_position') | float(0) <= 0 else 'open' }}"
         position: >-
-          {% set source = 'cover.living_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
+          {% set m = 'cover.living_curtains_l' %}
+          {% set g = 'switch.living_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[100 - (p | float), 0] | max, 100] | min | round(0)) | int }}
           {% else %}
-            {{ states('input_number.curtain_voice_living_position') | int(0) }}
+            {{ states('input_number.curtain_voice_living_position') | float(0) | round(0) | int }}
           {% endif %}
         open_cover:
-          - action: script.living_curtains_open
-        close_cover:
-          - action: script.living_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: living
-              position: "{{ position }}"
-      - name: Living Sheer Curtains
-        unique_id: curtain_voice_living_sheer_curtains
-        default_entity_id: cover.curtain_voice_living_sheer
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.living_light_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_living_sheer_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.living_light_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_living_sheer_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.living_sheer_curtains_open
-        close_cover:
-          - action: script.living_sheer_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: living_sheer
-              position: "{{ position }}"
-      - name: Dining Curtains
-        unique_id: curtain_voice_dining_curtains
-        default_entity_id: cover.curtain_voice_dining
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.dining_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_dining_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.dining_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_dining_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.dining_curtains_open
-        close_cover:
-          - action: script.dining_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: dining
-              position: "{{ position }}"
-      - name: Kitchen Curtains
-        unique_id: curtain_voice_kitchen_curtains
-        default_entity_id: cover.curtain_voice_kitchen
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.kitchen_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_kitchen_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.kitchen_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_kitchen_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.kitchen_curtains_open
-        close_cover:
-          - action: script.kitchen_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: kitchen
-              position: "{{ position }}"
-      - name: Bedroom Curtains
-        unique_id: curtain_voice_bedroom_curtains
-        default_entity_id: cover.curtain_voice_bedroom
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.bedroom_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_bedroom_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.bedroom_curtains_r' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_bedroom_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.bedroom_curtains_open
-        close_cover:
-          - action: script.bedroom_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: bedroom
-              position: "{{ position }}"
-      - name: Studio Curtains
-        unique_id: curtain_voice_studio_curtains
-        default_entity_id: cover.curtain_voice_studio
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.studio_curtains' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_studio_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.studio_curtains' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_studio_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.studio_curtains_open
-        close_cover:
-          - action: script.studio_curtains_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: studio
-              position: "{{ position }}"
-      - name: Mishka Curtains 1
-        unique_id: curtain_voice_mishka_curtains_one
-        default_entity_id: cover.curtain_voice_mishka_one
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.mishka_curtains_one_l' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_mishka_one_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.mishka_curtains_one_l' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_mishka_one_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.mishka_curtains_one_open
-        close_cover:
-          - action: script.mishka_curtains_one_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: mishka_one
-              position: "{{ position }}"
-      - name: Mishka Curtains 2
-        unique_id: curtain_voice_mishka_curtains_two
-        default_entity_id: cover.curtain_voice_mishka_two
-        device_class: curtain
-        icon: mdi:curtains
-        availability: "{{ true }}"
-        state: >-
-          {% set source = 'cover.mishka_curtains_two_l' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ 'closed' if pos | float <= 0 else 'open' }}
-          {% else %}
-            {{ 'open' if is_state('input_boolean.curtain_voice_mishka_two_open', 'on') else 'closed' }}
-          {% endif %}
-        position: >-
-          {% set source = 'cover.mishka_curtains_two_l' %}
-          {% set pos = state_attr(source, 'current_position') %}
-          {% if has_value(source) and pos is number %}
-            {{ [[pos | float, 0] | max, 100] | min | round(0) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_mishka_two_position') | int(0) }}
-          {% endif %}
-        open_cover:
-          - action: script.mishka_curtains_two_open
-        close_cover:
-          - action: script.mishka_curtains_two_close
-        set_cover_position:
-          - action: script.curtain_voice_set_position
-            data:
-              curtain: mishka_two
-              position: "{{ position }}"
-
-script:
-  curtain_voice_move:
-    alias: "Curtains: Move after guard power and warm-up"
-    description: >-
-      Internal dispatcher for the voice curtain scripts. Only turns on the
-      room guard when it is not already on. Living-room curtains send their
-      learned RF command four seconds after power-on and repeat the same
-      command over Wi-Fi at forty seconds; other rooms wait forty seconds.
-    icon: mdi:curtains
-    mode: parallel
-    max: 20
-    max_exceeded: warning
-    trace:
-      stored_traces: 5
-    fields:
-      curtain:
-        name: Curtain
-        required: true
-        selector:
-          select:
-            options:
-              - living
-              - living_sheer
-              - dining
-              - kitchen
-              - bedroom
-              - studio
-              - mishka_one
-              - mishka_two
-      command:
-        name: Command
-        required: true
-        selector:
-          select:
-            options: [open, close]
-    variables:
-      rf_profiles:
-        living:
-          remote_id: !secret living_main_curtain_rf_remote_id
-          channel: !secret living_main_curtain_rf_channel
-        living_sheer:
-          remote_id: !secret living_sheer_curtain_rf_remote_id
-          channel: !secret living_sheer_curtain_rf_channel
-    sequence:
-      - if:
-          - condition: template
-            value_template: >-
-              {{ curtain | default('') not in
-                 ['living', 'living_sheer', 'dining', 'kitchen', 'bedroom', 'studio', 'mishka_one', 'mishka_two']
-                 or command | default('') not in ['open', 'close'] }}
-        then:
-          - stop: "Expected curtain and open/close command."
-            error: true
-      - action: input_number.set_value
-        target:
-          entity_id: "{{ 'input_number.curtain_voice_' ~ curtain ~ '_position' }}"
-        data:
-          value: "{{ 100 if command == 'open' else 0 }}"
-      - variables:
-          guard_entity: >-
-            {{ {
-              'living': 'switch.living_guard',
-              'living_sheer': 'switch.living_guard',
-              'dining': 'switch.dining_guard',
-              'kitchen': 'switch.kitchen_guard',
-              'bedroom': 'switch.bedroom_guard',
-              'studio': 'switch.studio_guard',
-              'mishka_one': 'switch.mishka_guard',
-              'mishka_two': 'switch.mishka_guard'
-            }[curtain] }}
-          cover_entity: >-
-            {{ {
-              'living': 'cover.living_curtains_l',
-              'living_sheer': 'cover.living_light_curtains_l',
-              'dining': 'cover.dining_curtains_l',
-              'kitchen': 'cover.kitchen_curtains_l',
-              'bedroom': 'cover.bedroom_curtains_l',
-              'studio': 'cover.studio_curtains',
-              'mishka_one': 'cover.mishka_curtains_one_l',
-              'mishka_two': 'cover.mishka_curtains_two_l'
-            }[curtain] }}
-      - variables:
-          guard_was_off: "{{ not is_state(guard_entity, 'on') }}"
-          uses_rf: "{{ curtain in ['living', 'living_sheer'] }}"
-      - if:
-          - condition: template
-            value_template: "{{ guard_was_off }}"
-        then:
-          - action: switch.turn_on
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_curtains_l
+          - action: input_number.set_value
             target:
-              entity_id: "{{ guard_entity }}"
-            continue_on_error: true
+              entity_id: input_number.curtain_voice_living_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_living_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ uses_rf }}"
+                value_template: "{{ guard_was_off }}"
             then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
               - delay:
                   seconds: 4
-            else:
-              - delay:
-                  seconds: 40
-      - if:
-          - condition: template
-            value_template: "{{ uses_rf }}"
-        then:
           - action: esphome.rf_send_dooya_code
             data:
-              remote_id: "{{ rf_profiles[curtain]['remote_id'] | int }}"
-              channel: "{{ rf_profiles[curtain]['channel'] | int }}"
-              button: "{{ 1 if command == 'open' else 3 }}"
-              check: "{{ 1 if command == 'open' else 3 }}"
+              remote_id: !secret living_main_curtain_rf_remote_id
+              channel: !secret living_main_curtain_rf_channel
+              button: 1
+              check: 1
               repeats: 3
             continue_on_error: true
           - if:
@@ -466,416 +149,932 @@ script:
             then:
               - delay:
                   seconds: 36
-      - action: "{{ 'cover.open_cover' if command == 'open' else 'cover.close_cover' }}"
-        target:
-          entity_id: "{{ cover_entity }}"
-        continue_on_error: true
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_living_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_living_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret living_main_curtain_rf_remote_id
+              channel: !secret living_main_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_curtains_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_living_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_living_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ 100 - target }}"
+            continue_on_error: true
 
-  curtain_voice_set_position:
-    alias: "Curtains: Set position after guard power and warm-up"
+      - name: Living Sheer Curtains
+        unique_id: curtain_voice_living_sheer_curtains
+        default_entity_id: cover.curtain_voice_living_sheer
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_living_sheer_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.living_light_curtains_l' %}
+          {% set g = 'switch.living_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[p | float, 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_living_sheer_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_light_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_living_sheer_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_living_sheer_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret living_sheer_curtain_rf_remote_id
+              channel: !secret living_sheer_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_light_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_living_sheer_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_living_sheer_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret living_sheer_curtain_rf_remote_id
+              channel: !secret living_sheer_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.living_guard
+              motor: cover.living_light_curtains_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_living_sheer_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_living_sheer_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ target }}"
+            continue_on_error: true
+
+      - name: Dining Curtains
+        unique_id: curtain_voice_dining_curtains
+        default_entity_id: cover.curtain_voice_dining
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_dining_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.dining_curtains_l' %}
+          {% set g = 'switch.dining_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[100 - (p | float), 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_dining_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.dining_guard
+              motor: cover.dining_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_dining_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_dining_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.dining_guard
+              motor: cover.dining_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_dining_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_dining_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.dining_guard
+              motor: cover.dining_curtains_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_dining_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_dining_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ 100 - target }}"
+            continue_on_error: true
+
+      - name: Kitchen Curtains
+        unique_id: curtain_voice_kitchen_curtains
+        default_entity_id: cover.curtain_voice_kitchen
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_kitchen_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.kitchen_curtains_l' %}
+          {% set g = 'switch.kitchen_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[p | float, 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_kitchen_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.kitchen_guard
+              motor: cover.kitchen_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_kitchen_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_kitchen_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.kitchen_guard
+              motor: cover.kitchen_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_kitchen_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_kitchen_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.kitchen_guard
+              motor: cover.kitchen_curtains_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_kitchen_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_kitchen_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ target }}"
+            continue_on_error: true
+
+      - name: Bedroom Curtains
+        unique_id: curtain_voice_bedroom_curtains
+        default_entity_id: cover.curtain_voice_bedroom
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_bedroom_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.bedroom_curtains_l' %}
+          {% set g = 'switch.bedroom_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[100 - (p | float), 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_bedroom_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.bedroom_guard
+              motor: cover.bedroom_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_bedroom_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_bedroom_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.bedroom_guard
+              motor: cover.bedroom_curtains_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_bedroom_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_bedroom_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.bedroom_guard
+              motor: cover.bedroom_curtains_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_bedroom_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_bedroom_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ 100 - target }}"
+            continue_on_error: true
+
+      - name: Studio Curtains
+        unique_id: curtain_voice_studio_curtains
+        default_entity_id: cover.curtain_voice_studio
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_studio_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.studio_curtains' %}
+          {% set g = 'switch.studio_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[p | float, 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_studio_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.studio_guard
+              motor: cover.studio_curtains
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_studio_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_studio_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.studio_guard
+              motor: cover.studio_curtains
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_studio_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_studio_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.studio_guard
+              motor: cover.studio_curtains
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_studio_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_studio_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ target }}"
+            continue_on_error: true
+
+      - name: Mishka Curtains 1
+        unique_id: curtain_voice_mishka_curtains_one
+        default_entity_id: cover.curtain_voice_mishka_one
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_mishka_one_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.mishka_curtains_one_l' %}
+          {% set g = 'switch.mishka_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[p | float, 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_mishka_one_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_one_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_one_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_one_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_one_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_one_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_one_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_one_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_one_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_one_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ target }}"
+            continue_on_error: true
+
+      - name: Mishka Curtains 2
+        unique_id: curtain_voice_mishka_curtains_two
+        default_entity_id: cover.curtain_voice_mishka_two
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: "{{ 'closed' if states('input_number.curtain_voice_mishka_two_position') | float(0) <= 0 else 'open' }}"
+        position: >-
+          {% set m = 'cover.mishka_curtains_two_l' %}
+          {% set g = 'switch.mishka_guard' %}
+          {% set p = state_attr(m, 'current_position') %}
+          {% set trusted = is_state(g, 'on')
+             and states(m) in ['open', 'closed']
+             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
+             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
+          {% if trusted %}
+            {{ ([[p | float, 0] | max, 100] | min | round(0)) | int }}
+          {% else %}
+            {{ states('input_number.curtain_voice_mishka_two_position') | float(0) | round(0) | int }}
+          {% endif %}
+        open_cover:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_two_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_two_position
+            data:
+              value: 100
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_two_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.open_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        close_cover:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_two_l
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_two_position
+            data:
+              value: 0
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_two_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        set_cover_position:
+          - variables:
+              guard: switch.mishka_guard
+              motor: cover.mishka_curtains_two_l
+              target: "{{ position | float(0) | round(0) | int }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.curtain_voice_mishka_two_position
+            data:
+              value: "{{ target }}"
+          - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.curtain_voice_mishka_two_open
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(guard, 'on') }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ guard }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 40
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
+            target:
+              entity_id: "{{ motor }}"
+            data:
+              position: "{{ target }}"
+            continue_on_error: true
+
+automation:
+  - alias: "Curtains: Save trusted physical positions"
+    id: curtain_voice_save_position
     description: >-
-      Internal target for the voice curtain covers. Stores the optimistic
-      position, powers the room guard when it is off, waits forty seconds for
-      the motor and network, waits until the physical cover is registered in
-      Home Assistant, then sends the exact requested percentage through the
-      wrapper cover (which also corrects inverted motors).
-    icon: mdi:curtains
+      Persist a physical curtain position only while the room guard is on, the
+      cover is registered and reporting, and at least 50 seconds have passed
+      since guard power-on. Guard-off unavailable or 50 percent readings never
+      overwrite the saved position.
     mode: parallel
     max: 20
-    max_exceeded: warning
-    trace:
-      stored_traces: 5
-    fields:
-      curtain:
-        name: Curtain
-        required: true
-        selector:
-          select:
-            options:
-              - living
-              - living_sheer
-              - dining
-              - kitchen
-              - bedroom
-              - studio
-              - mishka_one
-              - mishka_two
-      position:
-        name: Position
-        required: true
-        selector:
-          number:
-            min: 0
-            max: 100
-            step: 1
-            unit_of_measurement: "%"
-    sequence:
-      - if:
-          - condition: template
-            value_template: >-
-              {{ curtain | default('') not in
-                 ['living', 'living_sheer', 'dining', 'kitchen', 'bedroom', 'studio', 'mishka_one', 'mishka_two']
-                 or position | default(none) is none
-                 or not (position | float(-1) >= 0)
-                 or not (position | float(101) <= 100) }}
-        then:
-          - stop: "Expected curtain and position between 0 and 100."
-            error: true
+    triggers:
+      - trigger: state
+        entity_id:
+          - cover.living_curtains_l
+          - cover.living_light_curtains_l
+          - cover.dining_curtains_l
+          - cover.kitchen_curtains_l
+          - cover.bedroom_curtains_l
+          - cover.studio_curtains
+          - cover.mishka_curtains_one_l
+          - cover.mishka_curtains_two_l
+        attribute: current_position
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set guards = {
+            'cover.living_curtains_l': 'switch.living_guard',
+            'cover.living_light_curtains_l': 'switch.living_guard',
+            'cover.dining_curtains_l': 'switch.dining_guard',
+            'cover.kitchen_curtains_l': 'switch.kitchen_guard',
+            'cover.bedroom_curtains_l': 'switch.bedroom_guard',
+            'cover.studio_curtains': 'switch.studio_guard',
+            'cover.mishka_curtains_one_l': 'switch.mishka_guard',
+            'cover.mishka_curtains_two_l': 'switch.mishka_guard'
+          } %}
+          {% set entity = trigger.entity_id %}
+          {% set guard = guards.get(entity) %}
+          {% set p = state_attr(entity, 'current_position') %}
+          {{ guard is not none and is_state(guard, 'on')
+             and states(entity) in ['open', 'closed']
+             and not state_attr(entity, 'restored')
+             and p is number and 0 <= p <= 100
+             and as_timestamp(now()) - as_timestamp(states[guard].last_changed, 0) >= 50
+             and as_timestamp(states[entity].last_updated, 0) >= as_timestamp(states[guard].last_changed, 0) }}
+    actions:
       - variables:
-          target_position: "{{ [[position | float, 0] | max, 100] | min | round(0) | int }}"
-          guard_entity: >-
+          indoor: >-
             {{ {
-              'living': 'switch.living_guard',
-              'living_sheer': 'switch.living_guard',
-              'dining': 'switch.dining_guard',
-              'kitchen': 'switch.kitchen_guard',
-              'bedroom': 'switch.bedroom_guard',
-              'studio': 'switch.studio_guard',
-              'mishka_one': 'switch.mishka_guard',
-              'mishka_two': 'switch.mishka_guard'
-            }[curtain] }}
-          cover_entity: >-
-            {{ {
-              'living': 'cover.living_curtains_r',
-              'living_sheer': 'cover.living_light_curtains_r',
-              'dining': 'cover.dining_curtains_r',
-              'kitchen': 'cover.kitchen_curtains_r',
-              'bedroom': 'cover.bedroom_curtains_r',
-              'studio': 'cover.studio_curtains',
-              'mishka_one': 'cover.mishka_curtains_one_l',
-              'mishka_two': 'cover.mishka_curtains_two_l'
-            }[curtain] }}
+              'cover.living_curtains_l': ['living', true],
+              'cover.living_light_curtains_l': ['living_sheer', false],
+              'cover.dining_curtains_l': ['dining', true],
+              'cover.kitchen_curtains_l': ['kitchen', false],
+              'cover.bedroom_curtains_l': ['bedroom', true],
+              'cover.studio_curtains': ['studio', false],
+              'cover.mishka_curtains_one_l': ['mishka_one', false],
+              'cover.mishka_curtains_two_l': ['mishka_two', false]
+            }[trigger.entity_id] }}
+          corrected: >-
+            {% set p = state_attr(trigger.entity_id, 'current_position') | float %}
+            {{ ((100 - p) if indoor[1] else p) | round(0) | int }}
       - action: input_number.set_value
         target:
-          entity_id: "{{ 'input_number.curtain_voice_' ~ curtain ~ '_position' }}"
+          entity_id: "{{ 'input_number.curtain_voice_' ~ indoor[0] ~ '_position' }}"
         data:
-          value: "{{ target_position }}"
-      - action: "input_boolean.turn_{{ 'on' if target_position > 0 else 'off' }}"
+          value: "{{ corrected }}"
+      - action: "input_boolean.turn_{{ 'on' if corrected | int > 0 else 'off' }}"
         target:
-          entity_id: "{{ 'input_boolean.curtain_voice_' ~ curtain ~ '_open' }}"
-      - variables:
-          guard_was_off: "{{ not is_state(guard_entity, 'on') }}"
-      - if:
-          - condition: template
-            value_template: "{{ guard_was_off }}"
-        then:
-          - action: switch.turn_on
-            target:
-              entity_id: "{{ guard_entity }}"
-            continue_on_error: true
-          - delay:
-              seconds: 40
-      - wait_template: "{{ has_value(cover_entity) }}"
-        timeout:
-          seconds: 180
-        continue_on_timeout: false
-      - action: cover.set_cover_position
-        target:
-          entity_id: "{{ cover_entity }}"
-        data:
-          position: "{{ target_position }}"
-        continue_on_error: true
-
-  living_curtains_open:
-    alias: "Living Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_living_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: living
-            command: open
-
-  living_curtains_close:
-    alias: "Living Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_living_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: living
-            command: close
-
-  living_sheer_curtains_open:
-    alias: "Living Sheer Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_living_sheer_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: living_sheer
-            command: open
-
-  living_sheer_curtains_close:
-    alias: "Living Sheer Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_living_sheer_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: living_sheer
-            command: close
-
-  dining_curtains_open:
-    alias: "Dining Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_dining_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: dining
-            command: open
-
-  dining_curtains_close:
-    alias: "Dining Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_dining_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: dining
-            command: close
-
-  kitchen_curtains_open:
-    alias: "Kitchen Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_kitchen_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: kitchen
-            command: open
-
-  kitchen_curtains_close:
-    alias: "Kitchen Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_kitchen_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: kitchen
-            command: close
-
-  bedroom_curtains_open:
-    alias: "Bedroom Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_bedroom_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: bedroom
-            command: open
-
-  bedroom_curtains_close:
-    alias: "Bedroom Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_bedroom_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: bedroom
-            command: close
-
-  studio_curtains_open:
-    alias: "Studio Curtains Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_studio_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: studio
-            command: open
-
-  studio_curtains_close:
-    alias: "Studio Curtains Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_studio_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: studio
-            command: close
-
-  mishka_curtains_one_open:
-    alias: "Mishka Curtains 1 Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_mishka_one_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: mishka_one
-            command: open
-
-  mishka_curtains_one_close:
-    alias: "Mishka Curtains 1 Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_mishka_one_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: mishka_one
-            command: close
-
-  mishka_curtains_two_open:
-    alias: "Mishka Curtains 2 Open"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.curtain_voice_mishka_two_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: mishka_two
-            command: open
-
-  mishka_curtains_two_close:
-    alias: "Mishka Curtains 2 Close"
-    icon: mdi:curtains
-    mode: queued
-    max: 10
-    trace:
-      stored_traces: 0
-    sequence:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.curtain_voice_mishka_two_open
-      - action: script.turn_on
-        target:
-          entity_id: script.curtain_voice_move
-        data:
-          variables:
-            curtain: mishka_two
-            command: close
+          entity_id: "{{ 'input_boolean.curtain_voice_' ~ indoor[0] ~ '_open' }}"

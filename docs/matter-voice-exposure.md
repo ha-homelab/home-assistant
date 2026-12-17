@@ -185,51 +185,55 @@ Google Home show curtains with open/close commands instead of outlets. The
 underlying physical `cover.*` entities and the internal action scripts are not
 exposed to Matter.
 
-The cover actions call the internal scripts in
-`config/packages/curtain_voice_controls.yaml`, which dispatch through
-`script.curtain_voice_move`. It checks the room's guard switch. For the
-kitchen, dining, bedroom, studio and Mishka curtains, if the guard is not
-already on the dispatcher turns it on and waits 40 seconds before sending the
-requested open or close command. For the two living-room curtains, the
-dispatcher calls `esphome.rf_send_dooya_code` with the existing learned RF
-profile 4 seconds after the guard is powered on, and the normal Wi-Fi cover
-command repeats it at 40 seconds. If
-the guard is already on, the command is sent without the warm-up delay. The
-guard is left on after movement; these scripts do not change the existing room
-or global Sticky policies, schedules or motor warm-up rules.
+The template covers in `config/packages/curtain_voice_controls.yaml` are the
+canonical synthetic curtains. They talk directly to the physical motors, and the
+guard and RF logic lives in each cover action. For the kitchen, dining, bedroom,
+studio and Mishka curtains, if the guard is not already on the action turns it
+on and waits 40 seconds before sending the requested open or close command. For
+the two living-room curtains, the action calls `esphome.rf_send_dooya_code` with
+the existing learned RF profile 4 seconds after guard power-on, and the normal
+Wi-Fi cover command repeats it at 40 seconds. If the guard is already on, the
+command is sent without the warm-up delay. The guard is left on after movement;
+these covers do not change the existing room or global Sticky policies,
+schedules or motor warm-up rules.
 
 Guard and target mappings:
 
-- Living Curtains → `switch.living_guard`, `cover.living_curtains_l`
+- Living Curtains → `switch.living_guard`, `cover.living_curtains_l` (position inverted)
 - Living Sheer Curtains → `switch.living_guard`, `cover.living_light_curtains_l`
-- Dining Curtains → `switch.dining_guard`, `cover.dining_curtains_l`
+- Dining Curtains → `switch.dining_guard`, `cover.dining_curtains_l` (position inverted)
 - Kitchen Curtains → `switch.kitchen_guard`, `cover.kitchen_curtains_l`
-- Bedroom Curtains → `switch.bedroom_guard`, `cover.bedroom_curtains_l`
+- Bedroom Curtains → `switch.bedroom_guard`, `cover.bedroom_curtains_l` (position inverted)
 - Studio Curtains → `switch.studio_guard`, `cover.studio_curtains`
 - Mishka Curtains 1 and 2 → `switch.mishka_guard`,
   `cover.mishka_curtains_one_l` and `cover.mishka_curtains_two_l`
 
-The template covers are always available. When the room guard is on and the
-physical cover is registered in Home Assistant, each template cover reports the
-real wrapper position (`cover.living_curtains_r`, `cover.living_light_curtains_r`,
-`cover.dining_curtains_r`, `cover.kitchen_curtains_r`, `cover.bedroom_curtains_r`,
-`cover.studio_curtains`, `cover.mishka_curtains_one_l`,
-`cover.mishka_curtains_two_l`), so the opening/closing percentage and state are
-projected to Matter, Alexa and Google Home. While the guard is off and the
-physical cover is unavailable, the template cover falls back to the optimistic
-helper position stored in `input_number.curtain_voice_*_position` and the
-open/closed `input_boolean`.
+The template covers are always available. Each cover stores the last trusted
+position in `input_number.curtain_voice_*_position` and the open/closed helper
+in `input_boolean.curtain_voice_*_open`. These helpers restore after a Home
+Assistant restart, so the published position survives a restart and guard-off
+periods. When the guard is on, the physical cover is registered and reporting,
+at least 50 seconds have passed since guard power-on, and its state is steady
+`open` or `closed` (not `opening`/`closing`), the cover projects the physical
+position (with inversion where needed). Otherwise it keeps the stored position. This filters the unavailable readings of powered-off covers and the
+bogus 50 percent readings that living-room motors can report while off.
 
-Each template cover implements `set_cover_position` and calls
-`script.curtain_voice_set_position`. For a requested percentage between 1 and 99
-it stores the requested position, turns the room guard on when it was off, waits
-40 seconds for warm-up, waits up to 180 seconds for the physical cover to become
-registered in Home Assistant, and then sends the exact percentage through the
-wrapper cover (which corrects the inverted motors). Intermediate positions use
-Wi-Fi only; the living-room RF command supports only full open and full close.
-Full open (100) and full close (0) keep the existing fast path through
-`script.curtain_voice_move`. They call the guard-aware scripts in
-`config/packages/curtain_voice_controls.yaml`.
+The automation `curtain_voice_save_position` also saves a trusted physical
+position into the stored helpers when the guard is on and the reading passes the
+same checks. Each template cover implements `set_cover_position`. For a requested
+percentage between 1 and 99 it stores the requested position, turns the room
+guard on when it was off, waits 40 seconds for warm-up, waits up to 180 seconds
+for the physical cover to become registered in Home Assistant, and then sends
+the exact percentage directly to the motor (with inversion where needed).
+Intermediate positions use Wi-Fi only; the living-room RF command supports only
+full open and full close. Full open (100) and full close (0) keep the fast path.
+
+The former synthetic entities `cover.living_light_curtains_r`,
+`cover.living_curtains_r`, `cover.dining_curtains_r`,
+`cover.kitchen_curtains_r` and `cover.bedroom_curtains_r` in
+`config/covers.yaml` are now thin compatibility delegates to the published
+covers, so floorplan, dashboards and existing tools keep working with the same
+saved positions. `cover.office_curtains_r` remains unchanged.
 
 This is an additive exposure tool, not a schedule or a replacement for the
 existing automations. It does not modify room/global Sticky rules, motion
