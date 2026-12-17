@@ -1,0 +1,420 @@
+# Voice-friendly curtain actions for the Matter bridge.
+# A requested action checks the room's guard outlet: if it is not on, the
+# script turns it on, waits 40 seconds for the motor/network, then asks the
+# targeted cover to open or close. The guard is left on after movement.
+script:
+  curtain_voice_move:
+    alias: "Curtains: Move after guard power and warm-up"
+    description: >-
+      Internal dispatcher for the voice curtain scripts. Only turns on the
+      room guard when it is not already on. Living-room curtains send their
+      learned RF command four seconds after power-on and repeat the same
+      command over Wi-Fi at forty seconds; other rooms wait forty seconds.
+    icon: mdi:curtains
+    mode: parallel
+    max: 20
+    max_exceeded: warning
+    trace:
+      stored_traces: 5
+    fields:
+      curtain:
+        name: Curtain
+        required: true
+        selector:
+          select:
+            options:
+              - living
+              - living_sheer
+              - dining
+              - kitchen
+              - bedroom
+              - studio
+              - mishka_one
+              - mishka_two
+      command:
+        name: Command
+        required: true
+        selector:
+          select:
+            options: [open, close]
+    sequence:
+      - if:
+          - condition: template
+            value_template: >-
+              {{ curtain | default('') not in
+                 ['living', 'living_sheer', 'dining', 'kitchen', 'bedroom', 'studio', 'mishka_one', 'mishka_two']
+                 or command | default('') not in ['open', 'close'] }}
+        then:
+          - stop: "Expected curtain and open/close command."
+            error: true
+      - variables:
+          guard_entity: >-
+            {{ {
+              'living': 'switch.living_guard',
+              'living_sheer': 'switch.living_guard',
+              'dining': 'switch.dining_guard',
+              'kitchen': 'switch.kitchen_guard',
+              'bedroom': 'switch.bedroom_guard',
+              'studio': 'switch.studio_guard',
+              'mishka_one': 'switch.mishka_guard',
+              'mishka_two': 'switch.mishka_guard'
+            }[curtain] }}
+          cover_entity: >-
+            {{ {
+              'living': 'cover.living_curtains_l',
+              'living_sheer': 'cover.living_light_curtains_l',
+              'dining': 'cover.dining_curtains_l',
+              'kitchen': 'cover.kitchen_curtains_l',
+              'bedroom': 'cover.bedroom_curtains_l',
+              'studio': 'cover.studio_curtains',
+              'mishka_one': 'cover.mishka_curtains_one_l',
+              'mishka_two': 'cover.mishka_curtains_two_l'
+            }[curtain] }}
+      - variables:
+          guard_was_off: "{{ not is_state(guard_entity, 'on') }}"
+          uses_rf: "{{ curtain in ['living', 'living_sheer'] }}"
+      - if:
+          - condition: template
+            value_template: "{{ guard_was_off }}"
+        then:
+          - action: switch.turn_on
+            target:
+              entity_id: "{{ guard_entity }}"
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ uses_rf }}"
+            then:
+              - delay:
+                  seconds: 4
+            else:
+              - delay:
+                  seconds: 40
+      - if:
+          - condition: template
+            value_template: "{{ uses_rf }}"
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.curtain_voice_living_rf
+            data:
+              variables:
+                curtain: "{{ curtain }}"
+                command: "{{ command }}"
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
+      - action: "{{ 'cover.open_cover' if command == 'open' else 'cover.close_cover' }}"
+        target:
+          entity_id: "{{ cover_entity }}"
+        continue_on_error: true
+
+  curtain_voice_living_rf:
+    alias: "Curtains: Dispatch living-room RF for voice control"
+    description: >-
+      Internal transport for living-room voice commands. Uses the existing
+      learned Dooya profiles without changing the automatic RF helper's Sticky
+      protection.
+    icon: mdi:radio-tower
+    mode: parallel
+    max: 10
+    trace:
+      stored_traces: 0
+    fields:
+      curtain:
+        name: Curtain
+        required: true
+        selector:
+          select:
+            options: [living, living_sheer]
+      command:
+        name: Command
+        required: true
+        selector:
+          select:
+            options: [open, close]
+    variables:
+      rf_profiles:
+        living:
+          remote_id: !secret living_main_curtain_rf_remote_id
+          channel: !secret living_main_curtain_rf_channel
+        living_sheer:
+          remote_id: !secret living_sheer_curtain_rf_remote_id
+          channel: !secret living_sheer_curtain_rf_channel
+    sequence:
+      - if:
+          - condition: template
+            value_template: >-
+              {{ curtain | default('') not in ['living', 'living_sheer']
+                 or command | default('') not in ['open', 'close'] }}
+        then:
+          - stop: "Expected living/living_sheer curtain and open/close command."
+            error: true
+      - action: esphome.rf_send_dooya_code
+        data:
+          remote_id: "{{ rf_profiles[curtain]['remote_id'] | int }}"
+          channel: "{{ rf_profiles[curtain]['channel'] | int }}"
+          button: "{{ 1 if command == 'open' else 3 }}"
+          check: "{{ 1 if command == 'open' else 3 }}"
+          repeats: 3
+        continue_on_error: true
+
+  living_curtains_open:
+    alias: "Living Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: living
+            command: open
+
+  living_curtains_close:
+    alias: "Living Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: living
+            command: close
+
+  living_sheer_curtains_open:
+    alias: "Living Sheer Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: living_sheer
+            command: open
+
+  living_sheer_curtains_close:
+    alias: "Living Sheer Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: living_sheer
+            command: close
+
+  dining_curtains_open:
+    alias: "Dining Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: dining
+            command: open
+
+  dining_curtains_close:
+    alias: "Dining Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: dining
+            command: close
+
+  kitchen_curtains_open:
+    alias: "Kitchen Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: kitchen
+            command: open
+
+  kitchen_curtains_close:
+    alias: "Kitchen Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: kitchen
+            command: close
+
+  bedroom_curtains_open:
+    alias: "Bedroom Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: bedroom
+            command: open
+
+  bedroom_curtains_close:
+    alias: "Bedroom Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: bedroom
+            command: close
+
+  studio_curtains_open:
+    alias: "Studio Curtains Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: studio
+            command: open
+
+  studio_curtains_close:
+    alias: "Studio Curtains Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: studio
+            command: close
+
+  mishka_curtains_one_open:
+    alias: "Mishka Curtains 1 Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: mishka_one
+            command: open
+
+  mishka_curtains_one_close:
+    alias: "Mishka Curtains 1 Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: mishka_one
+            command: close
+
+  mishka_curtains_two_open:
+    alias: "Mishka Curtains 2 Open"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: mishka_two
+            command: open
+
+  mishka_curtains_two_close:
+    alias: "Mishka Curtains 2 Close"
+    icon: mdi:curtains
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 0
+    sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.curtain_voice_move
+        data:
+          variables:
+            curtain: mishka_two
+            command: close
