@@ -269,20 +269,22 @@ class MatterExposureTest(unittest.TestCase):
         # 46 controls at the 2026-10-22 publication; light.porch_one became
         # light.backdoor_porch on 2026-11-22, so the porch group lost one member.
         # switch.guards was added on 2026-12-17. The eight live cover endpoints
-        # were replaced by sixteen guard-aware curtain action scripts.
-        self.assertEqual(len(entries), 54)
+        # were replaced by eight guard-aware template switches using on=open and
+        # off=close.
+        self.assertEqual(len(entries), 46)
         self.assertEqual(entries['switch.guards'], 'Guards')
         self.assertNotIn('light.porch_one', entries)
         self.assertEqual(entries['light.backdoor_porch'], 'Backdoor Porch Light')
         self.assertEqual(entries['light.porch_two'], 'Porch Light 2')
         self.assertEqual(entries['light.porch_light'], 'Porch Light')
-        self.assertEqual(entries['script.living_curtains_open'], 'Living Curtains Open')
-        self.assertEqual(entries['script.living_curtains_close'], 'Living Curtains Close')
-        self.assertEqual(entries['script.studio_curtains_open'], 'Studio Curtains Open')
-        self.assertEqual(entries['script.mishka_curtains_two_close'], 'Mishka Curtains 2 Close')
+        self.assertEqual(entries['switch.living_curtains'], 'Living Curtains')
+        self.assertEqual(entries['switch.living_sheer_curtains'], 'Living Sheer Curtains')
+        self.assertEqual(entries['switch.studio_curtains'], 'Studio Curtains')
+        self.assertEqual(entries['switch.mishka_curtains_two'], 'Mishka Curtains 2')
         self.assertNotIn('cover.studio_curtains', entries)
         self.assertNotIn('cover.living_curtains_r', entries)
         self.assertNotIn('cover.office_curtains_r', entries)
+        self.assertNotIn('script.living_curtains_open', entries)
         self.assertNotIn('switch.bath2', entries)
         self.assertNotIn('switch.bath_2', entries)
 

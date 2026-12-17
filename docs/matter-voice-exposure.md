@@ -176,35 +176,35 @@ this change. Existing previously published controls remain intact.
 
 ## Curtain voice controls
 
-The eight live curtain cover endpoints in Matter were replaced by sixteen
-explicit action scripts, one open and one close script for each curtain:
-Living Curtains, Living Sheer Curtains, Dining Curtains, Kitchen Curtains,
-Bedroom Curtains, Studio Curtains, Mishka Curtains 1 and Mishka Curtains 2.
-Each script appears in HAMH as a momentary outlet, so the voice request is
-“turn on Living Curtains Open” or “turn on Living Curtains Close” (and the
-same pattern for the other seven curtains). The underlying `cover.*` entities
-are no longer exposed to Matter.
+The eight live curtain cover endpoints in Matter were replaced by eight
+guard-aware template switches named Living Curtains, Living Sheer Curtains,
+Dining Curtains, Kitchen Curtains, Bedroom Curtains, Studio Curtains, Mishka
+Curtains 1 and Mishka Curtains 2. Each switch uses **on = open** and
+**off = close**, so Alexa can handle “turn on Living Curtains” and “turn off
+Living Curtains” as one switch device. The underlying `cover.*` entities and
+the internal action scripts are not exposed to Matter.
 
-All sixteen scripts call the private `script.curtain_voice_move` dispatcher in
-`config/packages/curtain_voice_controls.yaml`. It checks the room's guard
-switch. For the kitchen, dining, bedroom, studio and Mishka curtains, if the
-guard is not already on the dispatcher turns it on and waits 40 seconds before
-sending the requested open or close command. For the two living-room curtains,
-the existing learned RF profile sends the same command 4 seconds after the
-guard is powered on, and the normal Wi-Fi cover command repeats it at 40
-seconds. If the guard is already on, the command is sent without the warm-up
-delay. The guard is left on after movement; these scripts do not change the
-existing room or global Sticky policies, schedules or motor warm-up rules.
+The switch actions call the internal scripts in
+`config/packages/curtain_voice_controls.yaml`, which dispatch through
+`script.curtain_voice_move`. It checks the room's guard switch. For the
+kitchen, dining, bedroom, studio and Mishka curtains, if the guard is not
+already on the dispatcher turns it on and waits 40 seconds before sending the
+requested open or close command. For the two living-room curtains, the
+existing learned RF profile sends the same command 4 seconds after the guard
+is powered on, and the normal Wi-Fi cover command repeats it at 40 seconds. If
+the guard is already on, the command is sent without the warm-up delay. The
+guard is left on after movement; these scripts do not change the existing room
+or global Sticky policies, schedules or motor warm-up rules.
 
-The exposed scripts are:
+Guard and target mappings:
 
-- Living Curtains Open / Close → `switch.living_guard`, `cover.living_curtains_l`
-- Living Sheer Curtains Open / Close → `switch.living_guard`, `cover.living_light_curtains_l`
-- Dining Curtains Open / Close → `switch.dining_guard`, `cover.dining_curtains_l`
-- Kitchen Curtains Open / Close → `switch.kitchen_guard`, `cover.kitchen_curtains_l`
-- Bedroom Curtains Open / Close → `switch.bedroom_guard`, `cover.bedroom_curtains_l`
-- Studio Curtains Open / Close → `switch.studio_guard`, `cover.studio_curtains`
-- Mishka Curtains 1 and 2 Open / Close → `switch.mishka_guard`,
+- Living Curtains → `switch.living_guard`, `cover.living_curtains_l`
+- Living Sheer Curtains → `switch.living_guard`, `cover.living_light_curtains_l`
+- Dining Curtains → `switch.dining_guard`, `cover.dining_curtains_l`
+- Kitchen Curtains → `switch.kitchen_guard`, `cover.kitchen_curtains_l`
+- Bedroom Curtains → `switch.bedroom_guard`, `cover.bedroom_curtains_l`
+- Studio Curtains → `switch.studio_guard`, `cover.studio_curtains`
+- Mishka Curtains 1 and 2 → `switch.mishka_guard`,
   `cover.mishka_curtains_one_l` and `cover.mishka_curtains_two_l`
 
 This is an additive exposure tool, not a schedule or a replacement for the
@@ -220,10 +220,9 @@ includes and endpoints, it cannot repair an old Bath 2 bridge binding by itself.
 Review that binding separately before expanding this manifest.
 
 Do not replace the manifest with `*` or broad `button.*`/`automation.*` filters.
-Scripts are accepted only by exact entity ID, because the reviewed manifest
-lists the sixteen curtain actions explicitly. HAMH represents buttons, scripts,
-scenes and automations as momentary outlets; a voice “turn on” executes their
-action. Controller support also varies for
+Scripts are accepted only by exact entity ID when explicitly listed. HAMH
+represents buttons, scripts, scenes and automations as momentary outlets;
+a voice “turn on” executes their action. Controller support also varies for
 sensors, appliances and media players. Full vacuum voice support can require
 one-device server-mode bridges, so this manifest does not change the robot
 vacuum topology. See [supported device mappings](https://riddix.github.io/home-assistant-matter-hub/supported-device-types).

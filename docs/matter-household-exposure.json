@@ -157,68 +157,36 @@
       "name": "Range Hood"
     },
     {
-      "entity_id": "script.living_sheer_curtains_open",
-      "name": "Living Sheer Curtains Open"
+      "entity_id": "switch.living_sheer_curtains",
+      "name": "Living Sheer Curtains"
     },
     {
-      "entity_id": "script.living_sheer_curtains_close",
-      "name": "Living Sheer Curtains Close"
+      "entity_id": "switch.living_curtains",
+      "name": "Living Curtains"
     },
     {
-      "entity_id": "script.living_curtains_open",
-      "name": "Living Curtains Open"
+      "entity_id": "switch.dining_curtains",
+      "name": "Dining Curtains"
     },
     {
-      "entity_id": "script.living_curtains_close",
-      "name": "Living Curtains Close"
+      "entity_id": "switch.kitchen_curtains",
+      "name": "Kitchen Curtains"
     },
     {
-      "entity_id": "script.dining_curtains_open",
-      "name": "Dining Curtains Open"
+      "entity_id": "switch.bedroom_curtains",
+      "name": "Bedroom Curtains"
     },
     {
-      "entity_id": "script.dining_curtains_close",
-      "name": "Dining Curtains Close"
+      "entity_id": "switch.studio_curtains",
+      "name": "Studio Curtains"
     },
     {
-      "entity_id": "script.kitchen_curtains_open",
-      "name": "Kitchen Curtains Open"
+      "entity_id": "switch.mishka_curtains_one",
+      "name": "Mishka Curtains 1"
     },
     {
-      "entity_id": "script.kitchen_curtains_close",
-      "name": "Kitchen Curtains Close"
-    },
-    {
-      "entity_id": "script.bedroom_curtains_open",
-      "name": "Bedroom Curtains Open"
-    },
-    {
-      "entity_id": "script.bedroom_curtains_close",
-      "name": "Bedroom Curtains Close"
-    },
-    {
-      "entity_id": "script.studio_curtains_open",
-      "name": "Studio Curtains Open"
-    },
-    {
-      "entity_id": "script.studio_curtains_close",
-      "name": "Studio Curtains Close"
-    },
-    {
-      "entity_id": "script.mishka_curtains_one_open",
-      "name": "Mishka Curtains 1 Open"
-    },
-    {
-      "entity_id": "script.mishka_curtains_one_close",
-      "name": "Mishka Curtains 1 Close"
-    },
-    {
-      "entity_id": "script.mishka_curtains_two_open",
-      "name": "Mishka Curtains 2 Open"
-    },
-    {
-      "entity_id": "script.mishka_curtains_two_close",
-      "name": "Mishka Curtains 2 Close"
+      "entity_id": "switch.mishka_curtains_two",
+      "name": "Mishka Curtains 2"
     },
     {
       "entity_id": "climate.thermostat_2",

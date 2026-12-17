@@ -2,6 +2,173 @@
 # A requested action checks the room's guard outlet: if it is not on, the
 # script turns it on, waits 40 seconds for the motor/network, then asks the
 # targeted cover to open or close. The guard is left on after movement.
+# Each exposed template switch uses on = open and off = close, so Alexa can
+# handle "turn on/off Living Curtains" with one device per curtain.
+input_boolean:
+  curtain_voice_living_open:
+    name: Curtain voice living open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_living_sheer_open:
+    name: Curtain voice living sheer open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_dining_open:
+    name: Curtain voice dining open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_kitchen_open:
+    name: Curtain voice kitchen open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_bedroom_open:
+    name: Curtain voice bedroom open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_studio_open:
+    name: Curtain voice studio open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_mishka_one_open:
+    name: Curtain voice Mishka one open (internal)
+    icon: mdi:curtains
+    initial: false
+  curtain_voice_mishka_two_open:
+    name: Curtain voice Mishka two open (internal)
+    icon: mdi:curtains
+    initial: false
+
+template:
+  - switch:
+      - name: Living Curtains
+        unique_id: curtain_voice_living_curtains
+        default_entity_id: switch.living_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.living_curtains_l') %}
+          {% if has_value('cover.living_curtains_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_living_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.living_curtains_open
+        turn_off:
+          - action: script.living_curtains_close
+      - name: Living Sheer Curtains
+        unique_id: curtain_voice_living_sheer_curtains
+        default_entity_id: switch.living_sheer_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.living_light_curtains_l') %}
+          {% if has_value('cover.living_light_curtains_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_living_sheer_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.living_sheer_curtains_open
+        turn_off:
+          - action: script.living_sheer_curtains_close
+      - name: Dining Curtains
+        unique_id: curtain_voice_dining_curtains
+        default_entity_id: switch.dining_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.dining_curtains_l') %}
+          {% if has_value('cover.dining_curtains_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_dining_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.dining_curtains_open
+        turn_off:
+          - action: script.dining_curtains_close
+      - name: Kitchen Curtains
+        unique_id: curtain_voice_kitchen_curtains
+        default_entity_id: switch.kitchen_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.kitchen_curtains_l') %}
+          {% if has_value('cover.kitchen_curtains_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_kitchen_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.kitchen_curtains_open
+        turn_off:
+          - action: script.kitchen_curtains_close
+      - name: Bedroom Curtains
+        unique_id: curtain_voice_bedroom_curtains
+        default_entity_id: switch.bedroom_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.bedroom_curtains_l') %}
+          {% if has_value('cover.bedroom_curtains_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_bedroom_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.bedroom_curtains_open
+        turn_off:
+          - action: script.bedroom_curtains_close
+      - name: Studio Curtains
+        unique_id: curtain_voice_studio_curtains
+        default_entity_id: switch.studio_curtains
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.studio_curtains') %}
+          {% if has_value('cover.studio_curtains') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_studio_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.studio_curtains_open
+        turn_off:
+          - action: script.studio_curtains_close
+      - name: Mishka Curtains 1
+        unique_id: curtain_voice_mishka_curtains_one
+        default_entity_id: switch.mishka_curtains_one
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.mishka_curtains_one_l') %}
+          {% if has_value('cover.mishka_curtains_one_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_mishka_one_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.mishka_curtains_one_open
+        turn_off:
+          - action: script.mishka_curtains_one_close
+      - name: Mishka Curtains 2
+        unique_id: curtain_voice_mishka_curtains_two
+        default_entity_id: switch.mishka_curtains_two
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set source = states('cover.mishka_curtains_two_l') %}
+          {% if has_value('cover.mishka_curtains_two_l') and source in ['open', 'closed', 'opening', 'closing'] %}
+            {{ source in ['open', 'opening'] }}
+          {% else %}
+            {{ is_state('input_boolean.curtain_voice_mishka_two_open', 'on') }}
+          {% endif %}
+        turn_on:
+          - action: script.mishka_curtains_two_open
+        turn_off:
+          - action: script.mishka_curtains_two_close
+
 script:
   curtain_voice_move:
     alias: "Curtains: Move after guard power and warm-up"
@@ -171,6 +338,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_living_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -187,6 +357,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_living_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -203,6 +376,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_living_sheer_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -219,6 +395,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_living_sheer_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -235,6 +414,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_dining_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -251,6 +433,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_dining_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -267,6 +452,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_kitchen_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -283,6 +471,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_kitchen_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -299,6 +490,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_bedroom_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -315,6 +509,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_bedroom_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -331,6 +528,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_studio_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -347,6 +547,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_studio_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -363,6 +566,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_mishka_one_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -379,6 +585,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_mishka_one_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -395,6 +604,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.curtain_voice_mishka_two_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
@@ -411,6 +623,9 @@ script:
     trace:
       stored_traces: 0
     sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.curtain_voice_mishka_two_open
       - action: script.turn_on
         target:
           entity_id: script.curtain_voice_move
