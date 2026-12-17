@@ -496,7 +496,7 @@ template:
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
             {% set c = [[p | float, 0] | max, 100] | min %}
-            {{ 0 if c <= 3 else (100 if c >= 97 else c | round(0) | int) }}
+            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_kitchen_position') | float(0) | round(0) | int }}
           {% endif %}
@@ -820,7 +820,7 @@ template:
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
             {% set c = [[p | float, 0] | max, 100] | min %}
-            {{ 0 if c <= 2 else (100 if c >= 98 else c | round(0) | int) }}
+            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_mishka_one_position') | float(0) | round(0) | int }}
           {% endif %}
@@ -928,7 +928,7 @@ template:
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
             {% set c = [[p | float, 0] | max, 100] | min %}
-            {{ 0 if c <= 2 else (100 if c >= 98 else c | round(0) | int) }}
+            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
           {% else %}
             {{ states('input_number.curtain_voice_mishka_two_position') | float(0) | round(0) | int }}
           {% endif %}
@@ -1078,9 +1078,7 @@ automation:
           corrected: >-
             {% set p = state_attr(trigger.entity_id, 'current_position') | float %}
             {% set c = [[((100 - p) if indoor[1] else p), 0] | max, 100] | min %}
-            {% set low = 3 if indoor[0] == 'kitchen' else (2 if indoor[0] in ['mishka_one', 'mishka_two'] else 1) %}
-            {% set high = 100 - low %}
-            {{ 0 if c <= low else (100 if c >= high else c | round(0) | int) }}
+            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
       - action: input_number.set_value
         target:
           entity_id: "{{ 'input_number.curtain_voice_' ~ indoor[0] ~ '_position' }}"

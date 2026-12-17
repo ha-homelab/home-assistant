@@ -189,11 +189,13 @@ The template covers in `config/packages/curtain_voice_controls.yaml` are the
 canonical synthetic curtains. They keep the archived per-curtain calibration:
 direction inversion for Living Curtains, Dining Curtains and Bedroom Curtains,
 and endpoint calibration that maps near-closed/near-open motor reports to 0/100.
-Living Sheer accepts a fully closed report of 1 percent as 0 and a fully open
-report of 99 percent as 100; Kitchen snaps 3 percent at the endpoints and the
-Mishka motors snap 2 percent. The old `cover.office_curtains_r` wrapper keeps
-its inversion and has the same 1 percent endpoint snap. The same calibration is
-used by the position projection and the save-position automation. They talk directly to the physical motors, and the
+All covers use the same endpoint snap: a motor report of 1 percent or less
+becomes 0, and 99 percent or more becomes 100. This turns the measured Living
+Sheer closed report of 1 percent and open report of 99 percent into exact 0 and
+100, and avoids unverified per-curtain thresholds for Kitchen and Mishka. The
+old `cover.office_curtains_r` wrapper keeps its inversion and the same endpoint
+snap. The same calibration is used by the position projection and the
+save-position automation. They talk directly to the physical motors, and the
 guard and RF logic lives in each cover action. For the kitchen, dining, bedroom,
 studio and Mishka curtains, if the guard is not already on the action turns it
 on and waits 40 seconds before sending the requested open or close command. For
