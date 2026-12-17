@@ -254,6 +254,7 @@ class MatterExposureTest(unittest.TestCase):
             [{'entity_id': 'light.*', 'name': 'All'}],
             [{'entity_id': 'button.restart', 'name': 'Restart'}],
             [{'entity_id': 'automation.shutdown', 'name': 'Shutdown'}],
+            [{'entity_id': 'script.curtain_move', 'name': 'Curtain Move'}],
             [{'entity_id': 'light.a', 'name': 'Same'}, {'entity_id': 'light.b', 'name': 'same'}],
             [{'entity_id': 'light.a', 'name': 'é' * 17}],
         ]

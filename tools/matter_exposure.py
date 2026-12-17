@@ -16,9 +16,8 @@ CONFIG_KEYS = frozenset({
 })
 RESPONSE_KEYS = frozenset({'basicInformation', 'status', 'commissioning', 'deviceCount'})
 FABRIC_KEYS = ('fabricIndex', 'fabricId', 'nodeId', 'rootNodeId', 'rootVendorId')
-# These household controls do not execute arbitrary maintenance actions.
-# Scripts are allowed only when explicitly named in the reviewed manifest.
-DOMAINS = frozenset({'light', 'switch', 'cover', 'fan', 'climate', 'script'})
+# These household controls do not execute arbitrary scripts or maintenance actions.
+DOMAINS = frozenset({'light', 'switch', 'cover', 'fan', 'climate'})
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / 'docs/matter-household-exposure.json'
 
 

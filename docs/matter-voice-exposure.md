@@ -170,7 +170,7 @@ not a complete replacement for private bridge configuration or identity storage.
 ## Exposure scope
 
 The manifest contains household lights, deliberately assigned power relays,
-guard-aware curtain action scripts and the thermostat. Infrastructure power,
+guard-aware curtain switches and the thermostat. Infrastructure power,
 unmapped spare outputs, duplicate wrappers and maintenance buttons are outside
 this change. Existing previously published controls remain intact.
 
@@ -220,9 +220,9 @@ includes and endpoints, it cannot repair an old Bath 2 bridge binding by itself.
 Review that binding separately before expanding this manifest.
 
 Do not replace the manifest with `*` or broad `button.*`/`automation.*` filters.
-Scripts are accepted only by exact entity ID when explicitly listed. HAMH
-represents buttons, scripts, scenes and automations as momentary outlets;
-a voice “turn on” executes their action. Controller support also varies for
+Scripts, buttons, scenes and automations are not accepted by the manifest;
+HAMH represents them as momentary outlets, which does not fit the curtain
+switch controls. Controller support also varies for
 sensors, appliances and media players. Full vacuum voice support can require
 one-device server-mode bridges, so this manifest does not change the robot
 vacuum topology. See [supported device mappings](https://riddix.github.io/home-assistant-matter-hub/supported-device-types).
