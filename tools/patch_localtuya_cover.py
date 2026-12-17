@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Apply the bounded LocalTuya 2026.07.0 partial-position hotfix to a copy.
+"""Apply the bounded LocalTuya 2026.10.0 position hotfix to a copy.
 
 Downloaded HACS source and device credentials are deliberately not vendored.
-Pass an unmodified cover.py and an output path; deploy only after testing it.
+Pass an unmodified LocalTuya component directory and an output directory;
+deploy only after testing the output files.
+
+The hotfix does three things:
+- keeps missing/invalid absolute cover positions unknown instead of raising;
+- removes the synthetic 50 percent fallback for moving boolean/string positions;
+- replaces stale device/entity status caches on reconnect instead of merging.
 """
 
 import argparse
 import hashlib
 from pathlib import Path
 
-MARKER = "# ha-homelab: tolerate missing absolute cover positions (v1)\n"
+COVER_MARKER = "# ha-homelab: tolerate missing absolute cover positions (v2)\n"
+ENTITY_MARKER = "# ha-homelab: replace stale entity status on reconnect (v2)\n"
+COORDINATOR_MARKER = "# ha-homelab: replace stale device status on reconnect (v2)\n"
 
-REPLACEMENTS = (
+COVER_REPLACEMENTS = (
     (
         "        self._current_cover_position = 0\n",
         "        self._current_cover_position = (\n"
@@ -30,13 +38,42 @@ REPLACEMENTS = (
         "        if self.current_cover_position is None:\n            return None\n",
     ),
     (
-        "            if self._position_inverted:\n                curr_pos = 100 - curr_pos\n\n"
+        "        self._previous_state = self._state\n"
+        "        self._state = self.dp_value(self._dp_id)\n",
+        "        self._previous_state = self._state\n"
+        "        self._state = self.dp_value(self._dp_id)\n"
+        "        reconnecting = self._device.is_connecting\n",
+    ),
+    (
+        "            if isinstance(curr_pos, (bool, str)):\n"
+        "                closed = curr_pos in (True, \"fully_close\")\n"
+        "                stopped = (\n"
+        "                    self._previous_state is None or self._previous_state == self._state\n"
+        "                )\n"
+        "                curr_pos = 0 if stopped and closed else (100 if stopped else 50)\n\n"
+        "            if self._position_inverted:\n"
+        "                curr_pos = 100 - curr_pos\n\n"
         "            self._current_cover_position = curr_pos\n",
+        "            if isinstance(curr_pos, (bool, str)):\n"
+        "                closed = curr_pos in (True, \"fully_close\")\n"
+        "                stopped = (\n"
+        "                    self._previous_state is None or self._previous_state == self._state\n"
+        "                )\n"
+        "                # A moving boolean/string report is not a midpoint. Keep the\n"
+        "                # previous observation instead of inventing a false 50%.\n"
+        "                curr_pos = (0 if closed else 100) if stopped else None\n\n"
         "            # Command-only packets are valid. Keep the last observed position;\n"
-        "            # an absent first observation must remain unknown, never 0%.\n"
+        "            # an absent first observation must remain unknown, never 0% or 50%.\n"
         "            if isinstance(curr_pos, (int, float)) and 0 <= curr_pos <= 100:\n"
-        "                if self._position_inverted:\n                    curr_pos = 100 - curr_pos\n"
-        "                self._current_cover_position = curr_pos\n",
+        "                if self._position_inverted:\n"
+        "                    curr_pos = 100 - curr_pos\n"
+        "                self._current_cover_position = curr_pos\n"
+        "            elif reconnecting:\n"
+        "                # A reconnect packet without a valid measured position must\n"
+        "                # not keep the previous session's cached position or motion.\n"
+        "                self._current_cover_position = None\n"
+        "                self._current_state_action = STATE_STOPPED\n"
+        "                self._set_new_position = None\n",
     ),
     (
         "            pos_diff = position - curr_pos\n",
@@ -49,32 +86,107 @@ REPLACEMENTS = (
     ),
 )
 
+ENTITY_REPLACEMENTS = (
+    (
+        "            last_status = self._status.copy()\n\n"
+        "            self._status = {} if status is None else {**self._status, **status}\n",
+        "            last_status = self._status.copy()\n\n"
+        "            # A connection/reconnect packet replaces the old status cache.\n"
+        "            # Merging it keeps stale position DPs when the new packet omits them.\n"
+        "            if status is None or self._device.is_connecting:\n"
+        "                self._status = {} if status is None else dict(status)\n"
+        "            else:\n"
+        "                self._status = {**self._status, **status}\n",
+    ),
+    (
+        "            if status != last_status:\n"
+        "                if status:\n"
+        "                    self.status_updated()\n\n"
+        "                self.schedule_update_ha_state()\n",
+        "            if status != last_status or self._device.is_connecting:\n"
+        "                if status is not None and (status or self._device.is_connecting):\n"
+        "                    self.status_updated()\n\n"
+        "                self.schedule_update_ha_state()\n",
+    ),
+)
+
+COORDINATOR_REPLACEMENTS = (
+    (
+        "                self.debug(\"Retrieving initial state\")\n"
+        "                status = await self._interface.status(cid=self._node_id)\n"
+        "                if status is None:\n"
+        "                    raise Exception(\"Failed to retrieve status\")\n\n"
+        "                self.status_updated(status)\n",
+        "                self.debug(\"Retrieving initial state\")\n"
+        "                status = await self._interface.status(cid=self._node_id)\n"
+        "                if status is None:\n"
+        "                    raise Exception(\"Failed to retrieve status\")\n\n"
+        "                # Replace the old cache before dispatching connection status.\n"
+        "                # Merging would carry a stale cover position into reconnect.\n"
+        "                self._status = {}\n"
+        "                self.status_updated(status)\n",
+    ),
+)
+
+
+def _apply(source: str, marker: str, replacements: tuple, filename: str) -> str:
+    if source.startswith(marker):
+        return source
+    if source.startswith("# ha-homelab:"):
+        raise ValueError(
+            "Old LocalTuya hotfix marker detected; restore the unmodified 2026.10.0 file"
+        )
+    result = source
+    for before, after in replacements:
+        if result.count(before) != 1:
+            raise ValueError(
+                f"Unexpected LocalTuya source in {filename}; inspect the new version before applying"
+            )
+        result = result.replace(before, after, 1)
+    result = marker + result
+    compile(result, f"localtuya/{filename}", "exec")
+    return result
+
+
+def patch_cover(source: str) -> str:
+    return _apply(source, COVER_MARKER, COVER_REPLACEMENTS, "cover.py")
+
+
+def patch_entity(source: str) -> str:
+    return _apply(source, ENTITY_MARKER, ENTITY_REPLACEMENTS, "entity.py")
+
+
+def patch_coordinator(source: str) -> str:
+    return _apply(source, COORDINATOR_MARKER, COORDINATOR_REPLACEMENTS, "coordinator.py")
+
 
 def patch(source: str) -> str:
-    if source.startswith(MARKER):
-        return source
-    result = source
-    for before, after in REPLACEMENTS:
-        if result.count(before) != 1:
-            raise ValueError("Unexpected LocalTuya source; inspect the new version before applying")
-        result = result.replace(before, after, 1)
-    result = MARKER + result
-    compile(result, "localtuya/cover.py", "exec")
-    return result
+    """Backward-compatible alias for patching cover.py."""
+    return patch_cover(source)
+
+
+PATCHERS = {
+    "cover.py": patch_cover,
+    "entity.py": patch_entity,
+    "coordinator.py": patch_coordinator,
+}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("source", type=Path, help="Unmodified LocalTuya component directory")
+    parser.add_argument("output", type=Path, help="Separate output directory")
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve():
-        parser.error("Use a separate output file; retain the original for rollback")
-    source = args.source.read_text()
-    result = patch(source)
-    args.output.write_text(result)
-    print("Input SHA256:", hashlib.sha256(source.encode()).hexdigest())
-    print("Output SHA256:", hashlib.sha256(result.encode()).hexdigest())
+        parser.error("Use a separate output directory; retain the original for rollback")
+    args.output.mkdir(parents=True, exist_ok=True)
+    for name, patcher in PATCHERS.items():
+        source_path = args.source / name
+        source = source_path.read_text()
+        result = patcher(source)
+        (args.output / name).write_text(result)
+        print(f"{name} input SHA256:", hashlib.sha256(source.encode()).hexdigest())
+        print(f"{name} output SHA256:", hashlib.sha256(result.encode()).hexdigest())
 
 
 if __name__ == "__main__":
