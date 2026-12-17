@@ -170,28 +170,30 @@ not a complete replacement for private bridge configuration or identity storage.
 ## Exposure scope
 
 The manifest contains household lights, deliberately assigned power relays,
-guard-aware curtain switches and the thermostat. Infrastructure power,
+guard-aware curtain covers and the thermostat. Infrastructure power,
 unmapped spare outputs, duplicate wrappers and maintenance buttons are outside
 this change. Existing previously published controls remain intact.
 
 ## Curtain voice controls
 
 The eight live curtain cover endpoints in Matter were replaced by eight
-guard-aware template switches named Living Curtains, Living Sheer Curtains,
+guard-aware template covers named Living Curtains, Living Sheer Curtains,
 Dining Curtains, Kitchen Curtains, Bedroom Curtains, Studio Curtains, Mishka
-Curtains 1 and Mishka Curtains 2. Each switch uses **on = open** and
-**off = close**, so Alexa can handle “turn on Living Curtains” and “turn off
-Living Curtains” as one switch device. The underlying `cover.*` entities and
-the internal action scripts are not exposed to Matter.
+Curtains 1 and Mishka Curtains 2. Each template cover has
+`device_class: curtain` and is exposed as a Matter WindowCovering, so Alexa and
+Google Home show curtains with open/close commands instead of outlets. The
+underlying physical `cover.*` entities and the internal action scripts are not
+exposed to Matter.
 
-The switch actions call the internal scripts in
+The cover actions call the internal scripts in
 `config/packages/curtain_voice_controls.yaml`, which dispatch through
 `script.curtain_voice_move`. It checks the room's guard switch. For the
 kitchen, dining, bedroom, studio and Mishka curtains, if the guard is not
 already on the dispatcher turns it on and waits 40 seconds before sending the
 requested open or close command. For the two living-room curtains, the
-existing learned RF profile sends the same command 4 seconds after the guard
-is powered on, and the normal Wi-Fi cover command repeats it at 40 seconds. If
+dispatcher calls `esphome.rf_send_dooya_code` with the existing learned RF
+profile 4 seconds after the guard is powered on, and the normal Wi-Fi cover
+command repeats it at 40 seconds. If
 the guard is already on, the command is sent without the warm-up delay. The
 guard is left on after movement; these scripts do not change the existing room
 or global Sticky policies, schedules or motor warm-up rules.
@@ -206,6 +208,11 @@ Guard and target mappings:
 - Studio Curtains → `switch.studio_guard`, `cover.studio_curtains`
 - Mishka Curtains 1 and 2 → `switch.mishka_guard`,
   `cover.mishka_curtains_one_l` and `cover.mishka_curtains_two_l`
+
+The template covers are always available and report state from their optimistic
+helper, because the underlying physical covers are unavailable while the room
+guard is off. They call the guard-aware scripts in
+`config/packages/curtain_voice_controls.yaml`.
 
 This is an additive exposure tool, not a schedule or a replacement for the
 existing automations. It does not modify room/global Sticky rules, motion
