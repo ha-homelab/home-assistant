@@ -189,6 +189,10 @@
       "name": "Mishka Curtains 2"
     },
     {
+      "entity_id": "cover.curtain_voice_all",
+      "name": "All Curtains"
+    },
+    {
       "entity_id": "climate.thermostat_2",
       "name": "Thermostat"
     }

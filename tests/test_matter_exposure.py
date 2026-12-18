@@ -272,7 +272,8 @@ class MatterExposureTest(unittest.TestCase):
         # switch.guards was added on 2026-12-17. The eight live cover endpoints
         # were replaced by eight guard-aware template covers with device_class
         # curtain so controllers show curtains with open/close commands.
-        self.assertEqual(len(entries), 46)
+        # cover.curtain_voice_all was added as the All Curtains group.
+        self.assertEqual(len(entries), 47)
         self.assertEqual(entries['switch.guards'], 'Guards')
         self.assertNotIn('light.porch_one', entries)
         self.assertEqual(entries['light.backdoor_porch'], 'Backdoor Porch Light')
@@ -282,6 +283,7 @@ class MatterExposureTest(unittest.TestCase):
         self.assertEqual(entries['cover.curtain_voice_living_sheer'], 'Living Sheer Curtains')
         self.assertEqual(entries['cover.curtain_voice_studio'], 'Studio Curtains')
         self.assertEqual(entries['cover.curtain_voice_mishka_two'], 'Mishka Curtains 2')
+        self.assertEqual(entries['cover.curtain_voice_all'], 'All Curtains')
         self.assertNotIn('cover.studio_curtains', entries)
         self.assertNotIn('cover.living_curtains_r', entries)
         self.assertNotIn('cover.office_curtains_r', entries)

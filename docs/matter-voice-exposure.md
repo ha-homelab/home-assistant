@@ -179,11 +179,12 @@ this change. Existing previously published controls remain intact.
 The eight live curtain cover endpoints in Matter were replaced by eight
 guard-aware template covers named Living Curtains, Living Sheer Curtains,
 Dining Curtains, Kitchen Curtains, Bedroom Curtains, Studio Curtains, Mishka
-Curtains 1 and Mishka Curtains 2. Each template cover has
-`device_class: curtain` and is exposed as a Matter WindowCovering, so Alexa and
-Google Home show curtains with open/close commands instead of outlets. The
-underlying physical `cover.*` entities and the internal action scripts are not
-exposed to Matter.
+Curtains 1 and Mishka Curtains 2. A ninth cover, **All Curtains**
+(`cover.curtain_voice_all`), sends open, close, stop and position commands to
+all eight covers. Each template cover has `device_class: curtain` and is
+exposed as a Matter WindowCovering, so Alexa and Google Home show curtains with
+open/close commands instead of outlets. The underlying physical `cover.*`
+entities and the internal action scripts are not exposed to Matter.
 
 The template covers in `config/packages/curtain_voice_controls.yaml` are the
 canonical synthetic curtains. They keep the archived per-curtain calibration:

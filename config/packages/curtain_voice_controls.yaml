@@ -1035,6 +1035,87 @@ template:
               position: "{{ target }}"
             continue_on_error: true
 
+      - name: All Curtains
+        unique_id: curtain_voice_all_curtains
+        default_entity_id: cover.curtain_voice_all
+        device_class: curtain
+        icon: mdi:curtains
+        availability: "{{ true }}"
+        state: >-
+          {% set members = [
+            'cover.curtain_voice_living',
+            'cover.curtain_voice_living_sheer',
+            'cover.curtain_voice_dining',
+            'cover.curtain_voice_kitchen',
+            'cover.curtain_voice_bedroom',
+            'cover.curtain_voice_studio',
+            'cover.curtain_voice_mishka_one',
+            'cover.curtain_voice_mishka_two'
+          ] %}
+          {{ 'open' if members | expand | selectattr('state', 'in', ['open', 'opening']) | list | count > 0 else 'closed' }}
+        position: >-
+          {% set members = [
+            'cover.curtain_voice_living',
+            'cover.curtain_voice_living_sheer',
+            'cover.curtain_voice_dining',
+            'cover.curtain_voice_kitchen',
+            'cover.curtain_voice_bedroom',
+            'cover.curtain_voice_studio',
+            'cover.curtain_voice_mishka_one',
+            'cover.curtain_voice_mishka_two'
+          ] %}
+          {{ members | expand | map(attribute='attributes.current_position') | map('float', 0) | min }}
+        open_cover:
+          - action: cover.open_cover
+            target:
+              entity_id:
+                - cover.curtain_voice_living
+                - cover.curtain_voice_living_sheer
+                - cover.curtain_voice_dining
+                - cover.curtain_voice_kitchen
+                - cover.curtain_voice_bedroom
+                - cover.curtain_voice_studio
+                - cover.curtain_voice_mishka_one
+                - cover.curtain_voice_mishka_two
+        close_cover:
+          - action: cover.close_cover
+            target:
+              entity_id:
+                - cover.curtain_voice_living
+                - cover.curtain_voice_living_sheer
+                - cover.curtain_voice_dining
+                - cover.curtain_voice_kitchen
+                - cover.curtain_voice_bedroom
+                - cover.curtain_voice_studio
+                - cover.curtain_voice_mishka_one
+                - cover.curtain_voice_mishka_two
+        stop_cover:
+          - action: cover.stop_cover
+            target:
+              entity_id:
+                - cover.curtain_voice_living
+                - cover.curtain_voice_living_sheer
+                - cover.curtain_voice_dining
+                - cover.curtain_voice_kitchen
+                - cover.curtain_voice_bedroom
+                - cover.curtain_voice_studio
+                - cover.curtain_voice_mishka_one
+                - cover.curtain_voice_mishka_two
+        set_cover_position:
+          - action: cover.set_cover_position
+            target:
+              entity_id:
+                - cover.curtain_voice_living
+                - cover.curtain_voice_living_sheer
+                - cover.curtain_voice_dining
+                - cover.curtain_voice_kitchen
+                - cover.curtain_voice_bedroom
+                - cover.curtain_voice_studio
+                - cover.curtain_voice_mishka_one
+                - cover.curtain_voice_mishka_two
+            data:
+              position: "{{ position }}"
+
 automation:
   - alias: "Curtains: Save trusted physical positions"
     id: curtain_voice_save_position
