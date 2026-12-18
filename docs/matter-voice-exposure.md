@@ -30,11 +30,15 @@ in-memory group until the next restart. See the
 [porch lamp migration record](porch-lamp-migration-2026-11-22.md) for the API calls,
 the alias removal and the evidence.
 
-The manifest now lists 46 controls: `light.porch_one` is gone, `light.backdoor_porch`
+The manifest now lists 44 controls: `light.porch_one` is gone, `light.backdoor_porch`
 keeps its existing entry, the porch group lists one member and the **Guards**
-group (`switch.guards`) was added on 2026-12-17. The counts in the dated
-deployment record below describe the 2026-10-22 publication, not the current
-manifest.
+group (`switch.guards`) was added on 2026-12-17. On 2026-12-18
+`light.range_light` and `light.range_hood_light` were replaced by the single
+`switch.samsung_range_hood_ahd_ww_tp1_22_common_lamp` (**Range Hood Light**),
+which is currently unavailable after a Wi-Fi loss. `switch.range_hood` and
+`light.living_wall_dimmer_l` were removed from the manifest. The counts in the
+dated deployment record below describe the 2026-10-22 publication, not the
+current manifest.
 
 At that publication the individual HA names were aligned with the Matter names,
 the existing Porch area was assigned, and the then-current HA voice aliases were
