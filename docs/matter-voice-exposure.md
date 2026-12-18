@@ -30,11 +30,15 @@ in-memory group until the next restart. See the
 [porch lamp migration record](porch-lamp-migration-2026-11-22.md) for the API calls,
 the alias removal and the evidence.
 
-The manifest now lists 46 controls: `light.porch_one` is gone, `light.backdoor_porch`
+The manifest now lists 44 controls: `light.porch_one` is gone, `light.backdoor_porch`
 keeps its existing entry, the porch group lists one member and the **Guards**
-group (`switch.guards`) was added on 2026-12-17. The counts in the dated
-deployment record below describe the 2026-10-22 publication, not the current
-manifest.
+group (`switch.guards`) was added on 2026-12-17. On 2026-12-18
+`light.range_light` and `light.range_hood_light` were replaced by the single
+`switch.samsung_range_hood_ahd_ww_tp1_22_common_lamp` (**Range Hood Light**),
+which is currently unavailable after a Wi-Fi loss. `switch.range_hood` and
+`light.living_wall_dimmer_l` were removed from the manifest. The counts in the
+dated deployment record below describe the 2026-10-22 publication, not the
+current manifest.
 
 At that publication the individual HA names were aligned with the Matter names,
 the existing Porch area was assigned, and the then-current HA voice aliases were
@@ -179,11 +183,12 @@ this change. Existing previously published controls remain intact.
 The eight live curtain cover endpoints in Matter were replaced by eight
 guard-aware template covers named Living Curtains, Living Sheer Curtains,
 Dining Curtains, Kitchen Curtains, Bedroom Curtains, Studio Curtains, Mishka
-Curtains 1 and Mishka Curtains 2. Each template cover has
-`device_class: curtain` and is exposed as a Matter WindowCovering, so Alexa and
-Google Home show curtains with open/close commands instead of outlets. The
-underlying physical `cover.*` entities and the internal action scripts are not
-exposed to Matter.
+Curtains 1 and Mishka Curtains 2. A ninth cover, **All Curtains**
+(`cover.curtain_voice_all`), sends open, close, stop and position commands to
+all eight covers. Each template cover has `device_class: curtain` and is
+exposed as a Matter WindowCovering, so Alexa and Google Home show curtains with
+open/close commands instead of outlets. The underlying physical `cover.*`
+entities and the internal action scripts are not exposed to Matter.
 
 The template covers in `config/packages/curtain_voice_controls.yaml` are the
 canonical synthetic curtains. They keep the archived per-curtain calibration:
@@ -311,6 +316,14 @@ working from a successful API request.
   stale names in Alexa and its room/group assignments. Rename only the affected
   controller entry if needed. Changing the bridge's Unique ID Suffix replaces
   every identity and is not a routine name repair.
+- **Alexa says "doesn't support that" or reverses open/close:** inspect the
+  Alexa smart-home inventory for duplicate `SMARTPLUG` entries and for multiple
+  `INTERIOR_BLIND` entries with different `Alexa.RangeController` action
+  mappings. Keep one normal endpoint per curtain and remove stale entries. Do
+  not enable per-cover `coverSwapOpenClose` when Google Home also controls the
+  same bridge: it swaps the HA action for every controller. See
+  [voice-command live testing](voice-command-live-testing.md) for the test
+  procedure, logs and the 2026-12-18 results.
 - **Alexa controls a light but says it is offline:** correlate the command with
   the bridge log and the actual HA state. A successful invoke followed by a
   subscription timeout is a different problem from a failed device command.
