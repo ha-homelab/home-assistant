@@ -311,6 +311,14 @@ working from a successful API request.
   stale names in Alexa and its room/group assignments. Rename only the affected
   controller entry if needed. Changing the bridge's Unique ID Suffix replaces
   every identity and is not a routine name repair.
+- **Alexa says "doesn't support that" or reverses open/close:** inspect the
+  Alexa smart-home inventory for duplicate `SMARTPLUG` entries and for multiple
+  `INTERIOR_BLIND` entries with different `Alexa.RangeController` action
+  mappings. Keep one normal endpoint per curtain and remove stale entries. Do
+  not enable per-cover `coverSwapOpenClose` when Google Home also controls the
+  same bridge: it swaps the HA action for every controller. See
+  [voice-command live testing](voice-command-live-testing.md) for the test
+  procedure, logs and the 2026-12-18 results.
 - **Alexa controls a light but says it is offline:** correlate the command with
   the bridge log and the actual HA state. A successful invoke followed by a
   subscription timeout is a different problem from a failed device command.
