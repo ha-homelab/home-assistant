@@ -126,6 +126,9 @@ before the details.
   reviewed deployment that follows.
 - [LocalTuya cover hotfix](localtuya-cover-hotfix.md) and
   [managed go2rtc startup recovery](go2rtc-startup-recovery.md).
+- [HA Core on the eero IPv6 network](ha-core-eero-ipv6-thread.md): plan for
+  moving Core to the eero-LAN host so Thread can see eero while preserving
+  Zigbee/Z-Wave and other integrations.
 
 ## Reference
 
