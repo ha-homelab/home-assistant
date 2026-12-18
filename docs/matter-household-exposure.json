@@ -81,10 +81,6 @@
       "name": "Bedroom Ceiling Light"
     },
     {
-      "entity_id": "light.living_wall_dimmer_l",
-      "name": "Living Wall Dimmer"
-    },
-    {
       "entity_id": "light.balcony",
       "name": "Balcony Light"
     },
@@ -97,11 +93,7 @@
       "name": "Backdoor Porch Light"
     },
     {
-      "entity_id": "light.range_light",
-      "name": "Range Light"
-    },
-    {
-      "entity_id": "light.range_hood_light",
+      "entity_id": "switch.samsung_range_hood_ahd_ww_tp1_22_common_lamp",
       "name": "Range Hood Light"
     },
     {
@@ -153,10 +145,6 @@
       "name": "Bedroom Air Purifier"
     },
     {
-      "entity_id": "switch.range_hood",
-      "name": "Range Hood"
-    },
-    {
       "entity_id": "cover.curtain_voice_living_sheer",
       "name": "Living Sheer Curtains"
     },
@@ -187,6 +175,10 @@
     {
       "entity_id": "cover.curtain_voice_mishka_two",
       "name": "Mishka Curtains 2"
+    },
+    {
+      "entity_id": "cover.curtain_voice_all",
+      "name": "All Curtains"
     },
     {
       "entity_id": "climate.thermostat_2",

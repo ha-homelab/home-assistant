@@ -160,17 +160,20 @@ class LocalTuyaCoverPatchTest(unittest.TestCase):
     def test_reconnect_without_position_clears_stale_motion(self):
         self.update({"1": "open", "3": 30})
         self.cover._current_state_action = "STATE_OPENING"
+        self.cover._set_new_position = 80
+        self.assertTrue(self.cover.is_opening)
         self.cover._device.is_connecting = True
         self.update({"1": "open"})
         self.assertIsNone(self.cover.current_cover_position)
         self.assertFalse(self.cover.is_opening)
         self.assertIsNone(self.cover._set_new_position)
+        self.assertEqual(self.cover._current_state_action, "STATE_STOPPED")
 
     def test_reconnect_moving_boolean_or_string_clears_stale_cache(self):
         self.update({"1": "open", "3": 30})
         self.assertEqual(self.cover.current_cover_position, 70)
         self.cover._device.is_connecting = True
-        self.update({"1": "stop", "3": "fully_close"})
+        self.update({"1": "close", "3": "fully_open"})
         self.assertIsNone(self.cover.current_cover_position)
         self.assertNotEqual(self.cover.current_cover_position, 50)
 

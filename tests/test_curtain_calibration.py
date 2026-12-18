@@ -69,11 +69,19 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
         self.hass = HomeAssistant(self.temp.name)
         source = ROOT / "config/packages/curtain_voice_controls.yaml"
         data = yaml.load(source.read_text(), Loader=SecretLoader)
-        self.covers = {
+        covers = {
             cover["default_entity_id"]: cover
             for cover in data["template"][0]["cover"]
         }
+        self.all_curtains = covers.pop("cover.curtain_voice_all")
+        self.covers = covers
         self.assertEqual(set(self.covers), set(COVERS))
+        self.assertEqual(self.all_curtains["device_class"], "curtain")
+        for action in ("open_cover", "close_cover", "stop_cover", "set_cover_position"):
+            self.assertEqual(
+                set(self.all_curtains[action][0]["target"]["entity_id"]),
+                set(COVERS),
+            )
         self.automation = next(
             item for item in data["automation"]
             if item.get("id") == "curtain_voice_save_position"
