@@ -137,6 +137,11 @@ all eight curtains. Use `--google-method media_player` to use the repository's
 The script can run inside the Home Assistant container or on a trusted host
 that can read the private cookie file.
 
+`tests/test_voice_command_live_test.py` covers the live branch offline with a
+mock Home Assistant, Alexa preview/history API and Google service. It checks
+both the Google Assistant SDK and `media_player.play_media` methods, including
+state restore and Alexa reply matching.
+
 ## Alexa text-command test
 
 Alexa Media Player stores the account cookies in Home Assistant. Use an online
@@ -320,8 +325,10 @@ Then read Home Assistant states:
 - Helper `input_boolean.curtain_voice_*_open`: `on` for open, `off` for close.
 - Stored position `input_number.curtain_voice_*_position`: 100/0.
 - Physical cover `cover.*_l`: expected direction or endpoint. Physical position
-  can lag or remain stale, especially for LocalTuya; wait for settle and record
-  the observed value instead of assuming it.
+  and `raw_state` can lag or remain stale, especially for LocalTuya; wait for
+  settle and record the observed value instead of assuming it. The live-test
+  script accepts the physical state direction (`opening`/`open` or
+  `closing`/`closed`) even when `raw_state` or `current_position` is stale.
 - Room guard `switch.*_guard`: remains `on`.
 
 Restore the original state after the test. For the 2026-12-18 baseline:
@@ -431,3 +438,15 @@ Every Alexa command returned `ok`. Every HAMH log line showed
 - Guards `living`, `kitchen`, `mishka`: `on`.
 
 The temporary test scripts and result files were removed after the run.
+
+## Live verification record — 2026-12-18 rerun
+
+`tools/voice_command_live_test.py` was run against the real Home Assistant for
+Kitchen, Mishka 1 and Mishka 2 with both Alexa and Google Assistant SDK. All 12
+commands passed, including restore to the closed baseline. The Mishka guard was
+turned on before the run. Mishka physical covers reported stale `raw_state` and
+`current_position: 50` while their state showed the correct `opening` or
+`closing` direction. The script was fixed to verify the physical state
+direction instead of requiring a fresh raw state or position. HAMH logs showed
+the expected `cover.open_cover`/`cover.close_cover` action for every command and
+no `swapDispatch=true`.

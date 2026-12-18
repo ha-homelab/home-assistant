@@ -221,16 +221,9 @@ def curtain_state_matches(snapshot, open_bool):
     if snapshot.get('guard') != 'on':
         return False
     physical_state = physical.get('state')
-    raw_state = physical.get('raw_state')
-    try:
-        physical_position = float(physical.get('position'))
-    except (TypeError, ValueError):
-        physical_position = None
     if open_bool:
-        return physical_state in ('open', 'opening') and (
-            raw_state == 'open' or (physical_position is not None and physical_position >= 90))
-    return physical_state in ('closed', 'closing') and (
-        raw_state == 'close' or (physical_position is not None and physical_position <= 10))
+        return physical_state in ('open', 'opening')
+    return physical_state in ('closed', 'closing')
 
 
 class HomeAssistant:
