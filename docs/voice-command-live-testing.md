@@ -91,6 +91,52 @@ The tests below send text commands through the controller APIs. They do not
 prove microphone speech recognition. Record controller text-command success,
 Matter invoke success and physical movement separately.
 
+## Reusable live-test script
+
+`tools/voice_command_live_test.py` implements the checks in this document. It
+uses only the Python standard library and reads all secrets and private IDs
+from environment variables or a private cookie file. No token, cookie, URL,
+bridge ID, Echo serial or customer ID is stored in the repository.
+
+Required environment variables:
+
+- `HA_URL` and `HA_TOKEN` for Home Assistant.
+- `ALEXA_COOKIE_FILE`, `ALEXA_ECHO_SERIAL`, `ALEXA_ECHO_DEVICE_TYPE` and
+  `ALEXA_CUSTOMER_ID` when Alexa is tested.
+- `GOOGLE_MEDIA_PLAYER` only when `--google-method media_player` is used.
+
+Optional environment variables: `ALEXA_BASE_URL`, `ALEXA_RVH_URL`,
+`HAMH_NAMESPACE`, `HAMH_DEPLOYMENT` and `KUBECTL`.
+
+Example:
+
+```bash
+export HA_URL='http://home-assistant.example:8123'
+export HA_TOKEN='...'
+export ALEXA_COOKIE_FILE='/config/.storage/alexa_media.<account>.cookies'
+export ALEXA_ECHO_SERIAL='...'
+export ALEXA_ECHO_DEVICE_TYPE='...'
+export ALEXA_CUSTOMER_ID='...'
+
+python3 tools/voice_command_live_test.py \
+  --controller both \
+  --curtain kitchen \
+  --curtain living_sheer \
+  --curtain mishka_one \
+  --curtain mishka_two \
+  --hamh-logs
+```
+
+The script checks that the selected guards are on, records each curtain's
+baseline, sends the opposite command, verifies the synthetic cover, helper and
+physical direction, then sends the restore command and verifies the baseline.
+It prints a JSON report and exits nonzero if any command fails. Use
+`--dry-run` to print the plan without sending commands. Use `--curtain all` for
+all eight curtains. Use `--google-method media_player` to use the repository's
+`media_player.play_media` pattern instead of the Google Assistant SDK service.
+The script can run inside the Home Assistant container or on a trusted host
+that can read the private cookie file.
+
 ## Alexa text-command test
 
 Alexa Media Player stores the account cookies in Home Assistant. Use an online
