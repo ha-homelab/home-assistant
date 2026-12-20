@@ -167,11 +167,19 @@ class RunnerBoundaryTests(unittest.TestCase):
                             # label, keeps private labels off a public
                             # repository, and gates every self-hosted tier
                             # behind a trusted event.
-                            self.assertIn("|| '[\"ubuntu-24.04\"]'", runner)
+                            # The hosted term reads the allowance instead of
+                            # naming a label (toolkit #892, `runner_tiers.HOSTED_UNSPENT`):
+                            # a private repository whose month is spent refuses
+                            # rather than bills.
+                            self.assertIn("vars.CI_RUNNER_HOSTED_BUDGET != 'exhausted'", runner)
+                            self.assertIn("&& '[\"ubuntu-24.04\"]')", runner)
                             # A refused job is named; an empty label set is the
-                            # shape that let a spent tier claim work it cannot run.
+                            # shape that let a spent tier claim work it cannot run
+                            # (toolkit #770). The refusal is a named label, not a
+                            # guard on the pool variable this test used to read.
                             self.assertNotIn("'[]'", runner)
-                            self.assertIn("(github.event.repository.private == true && (vars.CI_RUNNER_LABELS == ''", runner)
+                            self.assertIn("(github.event.repository.private == true && !(", runner)
+                            self.assertIn("'[\"untrusted-event-refused\"]'", runner)
                             self.assertIn("(vars.CI_RUNNER_HOSTED_LABELS != '' && vars.CI_RUNNER_HOSTED_LABELS)", runner)
                             if path.name == 'quality-gate.yml' and name in {'scope', 'gate'}:
                                 # The metadata role asks the control lane first
@@ -314,7 +322,9 @@ class RunnerBoundaryTests(unittest.TestCase):
         # A private repository must never fall back to hosted compute, and a
         # refused job is named rather than handed an empty label set.
         self.assertNotIn("'[]'", job['runs-on'])
-        self.assertIn("(github.event.repository.private == true && (vars.CI_RUNNER_LABELS == ''", job['runs-on'])
+        # toolkit #770: the refusal is a named label, so a job that cannot be
+        # placed says so instead of resolving onto an empty label set.
+        self.assertIn("'private-runner-not-configured'", job['runs-on'])
         step = next(step for step in job['steps'] if 'env' in step)
         self.assertEqual(step['env']['WITHDRAWAL_ONLY'], '${{ inputs.withdrawal-only }}')
         script = step['env']['TOOLKIT_AUTO_MERGE_SOURCE']
