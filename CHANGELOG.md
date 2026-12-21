@@ -1,5 +1,19 @@
 # Portable library changelog
 
+## [0.1.8] - Unreleased
+
+### Changed
+
+- No commit has merged since `v0.1.7` was published.
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
 ## [0.1.7] - 2026-12-20
 
 ### Changed
