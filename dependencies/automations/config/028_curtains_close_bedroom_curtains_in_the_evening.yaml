@@ -3,8 +3,9 @@
 - id: ha_homelab_curtains_close_bedroom_curtains_in_the_evening
   alias: 'Curtains: Close bedroom curtains in the evening'
   description: Close bedroom curtains in the evening below 0.1 degrees sun elevation. Mishka and Bedroom
-    run independently; require the global and matching room Sticky to remain off at each power and movement
-    command, including delayed power-off.
+    run independently; require the global and matching room Sticky to remain off before movement and
+    delayed power-off. Bedroom guard power follows the schedule even when Bedroom Sticky is on so the
+    curtain stays manually controllable with the remote; only the Bedroom closing movement is skipped.
   triggers:
   - platform: numeric_state
     entity_id: sun.sun
@@ -35,29 +36,21 @@
         entity_id: cover.mishka_curtains_two_l
         continue_on_error: true
     - sequence:
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.bedroom_sticky
-        state: 'off'
       - service: switch.turn_on
         entity_id: switch.bedroom_guard
         continue_on_error: true
       - delay: 00:01:30
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.bedroom_sticky
-        state: 'off'
-      - service: cover.close_cover
-        entity_id: cover.bedroom_curtains_l
-        continue_on_error: true
+      - if:
+        - condition: state
+          entity_id:
+          - input_boolean.curtains_sticky
+          - input_boolean.bedroom_sticky
+          state: 'off'
+        then:
+        - service: cover.close_cover
+          entity_id: cover.bedroom_curtains_l
+          continue_on_error: true
       - delay: 01:00:00
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.bedroom_sticky
-        state: 'off'
       - service: switch.turn_off
         entity_id: switch.bedroom_guard
         continue_on_error: true

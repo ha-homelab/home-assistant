@@ -3,8 +3,10 @@
 - id: ha_homelab_curtains_close_in_the_evening
   alias: 'Curtains: Close in the evening'
   description: Close curtains below 0.2 degrees sun elevation. Each room independently requires its room
-    Sticky and Curtains Sticky to be off before power, movement and delayed power-off. Preserve the 90-second
-    warm-up and one-hour power-off delay; living-room RF starts after three seconds.
+    Sticky and Curtains Sticky to be off before movement and delayed power-off. Studio guard power follows
+    the schedule even when Studio Sticky is on so the curtain stays manually controllable with the remote;
+    only the Studio closing movement is skipped. Preserve the 90-second warm-up and one-hour power-off
+    delay; living-room RF starts after three seconds.
   triggers:
   - platform: numeric_state
     entity_id: sun.sun
@@ -44,29 +46,21 @@
         entity_id: switch.kitchen_guard
         continue_on_error: true
     - sequence:
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.studio_sticky
-        state: 'off'
       - service: switch.turn_on
         entity_id: switch.studio_guard
         continue_on_error: true
       - delay: 00:01:30
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.studio_sticky
-        state: 'off'
-      - service: cover.close_cover
-        entity_id: cover.studio_curtains
-        continue_on_error: true
+      - if:
+        - condition: state
+          entity_id:
+          - input_boolean.curtains_sticky
+          - input_boolean.studio_sticky
+          state: 'off'
+        then:
+        - service: cover.close_cover
+          entity_id: cover.studio_curtains
+          continue_on_error: true
       - delay: 01:00:00
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.studio_sticky
-        state: 'off'
       - service: switch.turn_off
         entity_id: switch.studio_guard
         continue_on_error: true
