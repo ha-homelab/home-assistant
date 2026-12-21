@@ -338,10 +338,13 @@ class RunnerBoundaryTests(unittest.TestCase):
         self.assertIn('repos/{repo}/git/ref/heads/{quote(default_branch, safe="")}', script)
         self.assertIn('def gh_api_optional(', script)
         harden = next(item['uses'] for item in job['steps'] if 'uses' in item)
-        self.assertEqual(
-            harden,
-            'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab',
-        )
+        # The reviewed pin travels with the render, so read it from the workflow
+        # the same revision wrote instead of keeping a second copy that a
+        # toolkit pin bump would strand. A swapped-in old bundle still fails.
+        gate = (ROOT / '.github/workflows/quality-gate.yml').read_text()
+        reviewed = set(re.findall(r'step-security/harden-runner@[0-9a-f]{40}', gate))
+        self.assertEqual(len(reviewed), 1)
+        self.assertEqual(harden, reviewed.pop())
 
     def test_runners_do_not_mount_host_or_kubernetes_credentials(self):
         docs = list(yaml.safe_load_all((ROOT / 'deploy/github-actions-k3s/runners.yaml').read_text()))
