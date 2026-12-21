@@ -200,3 +200,11 @@ required update, run the installed configuration checker and reload only the
 changed automation by its immutable ID. Confirm its loaded actions and enabled
 state without triggering it. No physical movement is needed to test this policy,
 and a source-pin rollback must not restore the old morning actions.
+
+## Morning power for manual control (2026-12-20)
+
+Rule 078 now turns on `switch.studio_guard` in the morning without sending any
+Studio movement command. The power-on does not depend on Studio Sticky, so the
+motor stays manually controllable with the remote. Studio opening remains manual
+only. Evening rule 027 keeps its one-hour power-off delay and closes the Studio
+curtain only while both Curtains Sticky and Studio Sticky are OFF.

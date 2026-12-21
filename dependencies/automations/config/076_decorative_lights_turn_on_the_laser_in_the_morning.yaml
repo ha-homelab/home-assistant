@@ -4,7 +4,8 @@
   alias: 'Decorative lights: Turn on the laser in the morning'
   description: Turn on the laser in the morning. Responds to the daily schedule at 07:08:00. Runs only
     when all configured guards pass. Check each room override independently immediately before changing
-    power.
+    power. Bedroom guard power is not blocked by Bedroom Sticky so the curtain stays manually
+    controllable with the remote.
   triggers:
     platform: time
     at: 07:08:00
@@ -24,11 +25,6 @@
         entity_id: switch.mishka_guard
         continue_on_error: true
     - sequence:
-      - condition: state
-        entity_id:
-        - input_boolean.curtains_sticky
-        - input_boolean.bedroom_sticky
-        state: 'off'
       - service: switch.turn_on
         entity_id: switch.bedroom_guard
         continue_on_error: true

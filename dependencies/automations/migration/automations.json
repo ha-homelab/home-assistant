@@ -638,7 +638,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "7cc9b00ae5c41cbffff34294e76c7aae5f47caf33204f3187cfb68a9ed746849",
+      "behavior_sha256": "940cb4ca89a91fdf45476a7e694c74fa8a7ca9a7c3ab6144df8933243149d517",
       "references": [
         "automation.close_curtains_in_the_evening",
         "cover.close_cover",
@@ -661,9 +661,9 @@
       ],
       "imported_behavior_sha256": "84d51ba30817ea4d0555c50e97d00983718dd1447298eb41cdf6650c26360357",
       "behavior_change": {
-        "date": "2026-10-23",
-        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
-        "previous_change": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback."
+        "date": "2026-12-20",
+        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
+        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
       }
     },
     {
@@ -685,7 +685,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "0a944bee732c88bec831d004d78d05a3b9635513f47651a1ddd1e10fb2918547",
+      "behavior_sha256": "8461495486a5b13b4ecd946c34b2edd2ca6738ca39eaa1e651a1bfbb6d4d92a5",
       "references": [
         "automation.close_bedrooms_curtains_in_the_evening",
         "cover.bedroom_curtains_l",
@@ -702,9 +702,9 @@
       ],
       "imported_behavior_sha256": "f2222f72bfd0b570b8ba9437501827e8596c1db5593b6bf498360948aaf9e41e",
       "behavior_change": {
-        "date": "2026-10-23",
-        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
-        "previous_change": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads."
+        "date": "2026-12-20",
+        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
+        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
       }
     },
     {
@@ -2029,10 +2029,9 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "9593fd39850c13363798fbafcead449cf95f64bac363b93cae42f16283ccd31c",
+      "behavior_sha256": "4f7dfcaaf877cfec858c59ef420c7b1a351297300a5d4d12c0209f002f330a75",
       "references": [
         "automation.laser_on_in_the_morning",
-        "input_boolean.bedroom_sticky",
         "input_boolean.curtains_sticky",
         "input_boolean.mishka_room_sticky",
         "switch.bedroom_guard",
@@ -2041,9 +2040,9 @@
       ],
       "imported_behavior_sha256": "e431dc3994363876c148da1fb03577d070dae660a47beeedfe142cd403f82d4c",
       "behavior_change": {
-        "date": "2026-10-23",
-        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
-        "previous_change": "Replace only the old Bedroom guard 3 outlet with canonical ESPHome Bedroom guard. Preserve schedules, overrides, delays, action order and unrelated loads."
+        "date": "2026-12-20",
+        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
+        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
       }
     },
     {
@@ -2098,7 +2097,7 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "fe92eee160c650605d7f7aaa72b209597ea85da128b567287de47914d321b3bd",
+      "behavior_sha256": "e927a8713a6017392c79c3cc8c6c54717b2e22d749f1c7735804aa431ff23e47",
       "references": [
         "automation.open_curtains_in_the_morning",
         "cover.dining_curtains_l",
@@ -2109,14 +2108,15 @@
         "input_boolean.kitchen_sticky",
         "switch.dining_guard",
         "switch.kitchen_guard",
+        "switch.studio_guard",
         "switch.turn_off",
         "switch.turn_on"
       ],
       "imported_behavior_sha256": "d4eb53793f125d569d4372ec385cdfe41f0ef3856d67434d92f5d60e53ccae16",
       "behavior_change": {
-        "date": "2026-10-23",
-        "reason": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening.",
-        "previous_change": "Migrate Studio movement to the calibrated ZHA cover: explicit morning open and evening close, retaining Studio guard power, schedules, delays and manual override. A Studio movement error does not abort the other rooms. Keep the legacy Wi-Fi command commented for rollback."
+        "date": "2026-12-20",
+        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
+        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
       }
     },
     {
