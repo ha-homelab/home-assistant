@@ -89,6 +89,7 @@ class LivingCurtainFallbackTest(unittest.IsolatedAsyncioTestCase):
         self.hass.services.async_register('esphome', 'rf_send_dooya_code', self.transmit)
         self.hass.services.async_register('cover', 'open_cover', self.cover)
         self.hass.services.async_register('cover', 'close_cover', self.cover)
+        self.hass.services.async_register('cover', 'set_cover_position', self.cover)
         self.assertTrue(await async_setup_component(self.hass, 'script', self.config))
         await self.hass.async_start()
         self.assertTrue(self.hass.services.has_service('script', 'living_curtains_move'))
@@ -339,6 +340,7 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
             self.hass.states.async_set(f'input_boolean.{room}_sticky', 'off')
         for domain, service in [('switch', 'turn_on'), ('switch', 'turn_off'),
                                 ('cover', 'open_cover'), ('cover', 'close_cover'),
+                                ('cover', 'set_cover_position'),
                                 ('script', 'living_curtains_move')]:
             self.hass.services.async_register(domain, service, self.record)
 
@@ -436,7 +438,7 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
         await self.run_rule('028')
         self.assertIn(('cover', 'close_cover', 'cover.bedroom_curtains_l'), self.events)
         self.assertIn(('switch', 'turn_off', 'switch.bedroom_guard'), self.events)
-        self.assertIn(('cover', 'close_cover', 'cover.mishka_curtains_two_l'), self.events)
+        self.assertIn(('cover', 'set_cover_position', 'cover.mishka_curtains_two_l'), self.events)
 
     async def test_global_override_during_warmup_stops_curtain_movement(self):
         def enable_override(call, target):

@@ -146,12 +146,35 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
                 self.put(motor, "opening", {"current_position": raw}, seconds_ago=5)
                 self.assertEqual(self.render(cover_id, stored=37), 37)
 
-    def test_other_covers_do_not_trust_moving_endpoint(self):
+    def test_mishka_trusts_moving_non_50_position(self):
         cover_id = "cover.curtain_voice_mishka_one"
         guard, motor, _invert = COVERS[cover_id]
+        for raw, expected in ((100, 100), (0, 0), (76, 76)):
+            with self.subTest(raw=raw):
+                self.put(guard, "on", seconds_ago=120)
+                self.put(motor, "opening", {"current_position": raw}, seconds_ago=5)
+                self.assertEqual(self.render(cover_id, stored=37), expected)
         self.put(guard, "on", seconds_ago=120)
-        self.put(motor, "opening", {"current_position": 100}, seconds_ago=5)
+        self.put(motor, "opening", {"current_position": 50}, seconds_ago=5)
         self.assertEqual(self.render(cover_id, stored=37), 37)
+
+    def test_other_covers_do_not_trust_moving_endpoint(self):
+        cover_id = "cover.curtain_voice_living"
+        guard, motor, _invert = COVERS[cover_id]
+        self.put(guard, "on", seconds_ago=120)
+        self.put(motor, "opening", {"current_position": 0}, seconds_ago=5)
+        self.assertEqual(self.render(cover_id, stored=37), 37)
+
+    def test_mishka_open_close_use_absolute_position(self):
+        for cover_id in ("cover.curtain_voice_mishka_one", "cover.curtain_voice_mishka_two"):
+            cover = self.covers[cover_id]
+            for action_name, position in (("open_cover", 100), ("close_cover", 0)):
+                with self.subTest(cover=cover_id, action=action_name):
+                    last = cover[action_name][-1]
+                    self.assertEqual(last["action"], "cover.set_cover_position")
+                    self.assertEqual(last["target"]["entity_id"], "{{ motor }}")
+                    self.assertEqual(last["data"]["position"], position)
+                    self.assertIn("has_value(motor)", cover[action_name][-2]["wait_template"])
 
     def test_guard_off_filters_unavailable_and_bogus_50(self):
         for cover_id, (guard, motor, _invert) in COVERS.items():
@@ -244,6 +267,20 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
         with self.subTest(cover=mishka, case="moving endpoint"):
             self.put("switch.mishka_guard", "on", seconds_ago=120)
             self.put("cover.mishka_curtains_one_l", "opening", {"current_position": 100}, seconds_ago=5)
+            _guard, condition, corrected = evaluate(mishka)
+            self.assertTrue(condition)
+            self.assertEqual(corrected, 100)
+
+        with self.subTest(cover=mishka, case="moving intermediate"):
+            self.put("switch.mishka_guard", "on", seconds_ago=120)
+            self.put("cover.mishka_curtains_one_l", "opening", {"current_position": 76}, seconds_ago=5)
+            _guard, condition, corrected = evaluate(mishka)
+            self.assertTrue(condition)
+            self.assertEqual(corrected, 76)
+
+        with self.subTest(cover=mishka, case="moving 50"):
+            self.put("switch.mishka_guard", "on", seconds_ago=120)
+            self.put("cover.mishka_curtains_one_l", "opening", {"current_position": 50}, seconds_ago=5)
             _guard, condition, _corrected = evaluate(mishka)
             self.assertFalse(condition)
 
