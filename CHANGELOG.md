@@ -1,9 +1,32 @@
 # Portable library changelog
 
-## [0.1.6] - Unreleased
+## [0.1.8] - Unreleased
 
 ### Changed
 
+- No commit has merged since `v0.1.7` was published.
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [0.1.7] - 2026-12-20
+
+### Changed
+
+- Add the All Curtains group and update the Matter manifest (#176).
+- Document the planned eero IPv6 Thread visibility path for HA Core.
+- Document LocalThings 0.42.0 setup and Range Local child lock limits (#173).
+- Add guard-aware curtain voice controls and the LocalTuya reconnect fix (#166).
+- Sync live retained switches and range notifications (#165).
+- Expose the Guards switch group to Matter (#164).
+- Report LG laundry errors and a dead cloud path, and add a countdown probe (#150).
+- Notify on a finished LG laundry cycle and a silent cloud (#149).
+- Carry one authored release version and placeholders (#154), read the authored base in the release tests (#156), pin the toolkit revision that proves a single-source base (#157), adopt the generated bundles and record the lock (#153), and re-render the vendored toolkit pin through waves #158–#183.
 - Preserve battery SOC when MQTT inputs disappear (#107).
 - Fix Dining lights omitted from household shutdown (#103).
 - Document isolated ESPHome builds and verified rollout (#106).
