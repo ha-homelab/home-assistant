@@ -90,6 +90,13 @@ observation, and a stale cached position must not survive reconnect.**
    normally. This removes stale cached DPs even after a short reconnect that
    happens before delayed unavailability.
 
+9. **`cover.py` `status_updated` and `update_state`:** a reported stop command
+   clears a stale moving state and target, because a motor may ignore an
+   absolute target while the position stays at a placeholder. A moving state
+   that receives no position update also resets to stopped after 60 seconds.
+   This keeps the close/open buttons available when the motor never reports
+   progress.
+
 The leading version marker in each file identifies the hotfix. It is not a
 substitute for comparing the full files or checking checksums.
 

@@ -284,6 +284,16 @@ class LocalTuyaCoverPatchTest(unittest.TestCase):
         self.assertTrue(status_lines)
         self.assertLess(min(clear_lines), min(status_lines))
 
+    def test_stop_report_clears_stuck_motion(self):
+        self.update({"1": "open", "3": 30})
+        self.cover._current_state_action = "STATE_SET_CLOSING"
+        self.cover._set_new_position = 0
+        self.assertTrue(self.cover.is_closing)
+        self.update({"1": "stop", "3": 50})
+        self.assertEqual(self.cover._current_state_action, "STATE_STOPPED")
+        self.assertFalse(self.cover.is_closing)
+        self.assertIsNone(self.cover._set_new_position)
+
     def test_patch_idempotent_and_rejects_unexpected_source(self):
         if self.candidate:
             self.skipTest("A future-version candidate is tested independently of the old generator")

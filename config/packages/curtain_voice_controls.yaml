@@ -862,15 +862,9 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - wait_template: "{{ has_value(motor) }}"
-            timeout:
-              seconds: 180
-            continue_on_timeout: false
-          - action: cover.set_cover_position
+          - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
-            data:
-              position: 100
             continue_on_error: true
         close_cover:
           - variables:
@@ -894,15 +888,9 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - wait_template: "{{ has_value(motor) }}"
-            timeout:
-              seconds: 180
-            continue_on_timeout: false
-          - action: cover.set_cover_position
+          - action: cover.close_cover
             target:
               entity_id: "{{ motor }}"
-            data:
-              position: 0
             continue_on_error: true
         set_cover_position:
           - variables:
@@ -985,15 +973,9 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - wait_template: "{{ has_value(motor) }}"
-            timeout:
-              seconds: 180
-            continue_on_timeout: false
-          - action: cover.set_cover_position
+          - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
-            data:
-              position: 100
             continue_on_error: true
         close_cover:
           - variables:
@@ -1017,15 +999,9 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - wait_template: "{{ has_value(motor) }}"
-            timeout:
-              seconds: 180
-            continue_on_timeout: false
-          - action: cover.set_cover_position
+          - action: cover.close_cover
             target:
               entity_id: "{{ motor }}"
-            data:
-              position: 0
             continue_on_error: true
         set_cover_position:
           - variables:

@@ -1,9 +1,9 @@
 diff --git a/custom_components/localtuya/coordinator.py b/custom_components/localtuya/coordinator.py
-index 467793d..d832401 100644
+index 467793d..b8397ef 100644
 --- a/custom_components/localtuya/coordinator.py
 +++ b/custom_components/localtuya/coordinator.py
 @@ -1,3 +1,4 @@
-+# ha-homelab: replace stale device status on reconnect (v2)
++# ha-homelab: replace stale device status on reconnect (v3)
  """Tuya Device API"""
  
  from __future__ import annotations
@@ -18,15 +18,23 @@ index 467793d..d832401 100644
              except (UnicodeDecodeError, DecodeError) as e:
                  self.exception(f"Handshake with {host} failed: due to {type(e)}: {e}")
 diff --git a/custom_components/localtuya/cover.py b/custom_components/localtuya/cover.py
-index 0c7cac9..a62fe97 100644
+index 0c7cac9..fdb2124 100644
 --- a/custom_components/localtuya/cover.py
 +++ b/custom_components/localtuya/cover.py
 @@ -1,3 +1,4 @@
-+# ha-homelab: tolerate missing absolute cover positions (v2)
++# ha-homelab: tolerate missing absolute cover positions (v3)
  """Platform to locally control Tuya-based cover devices."""
  
  import asyncio
-@@ -99,9 +100,12 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+@@ -58,6 +59,7 @@ COVER_MODES = {
+ }
+ 
+ COVER_TIMEOUT_TOLERANCE = 3.0
++STUCK_STATE_TIMEOUT = 60.0
+ 
+ DEF_CMD_SET = list(COVER_COMMANDS.values())[0]
+ DEF_POS_MODE = list(COVER_MODES.values())[0]
+@@ -99,12 +101,16 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
          self._timer_start = time.time()
          self._state = None
          self._previous_state = None
@@ -41,7 +49,11 @@ index 0c7cac9..a62fe97 100644
          self._stop_switch = self._config.get(CONF_STOP_SWITCH_DP)
          self._position_inverted = self._config.get(CONF_POSITION_INVERTED)
          self._current_task = None
-@@ -127,7 +131,7 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
++        self._state_reset_task = None
+ 
+     @property
+     def supported_features(self):
+@@ -127,7 +133,7 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
              state == STATE_OPENING and curr_pos == 100
          ):
              self._current_state_action = STATE_STOPPED
@@ -50,7 +62,7 @@ index 0c7cac9..a62fe97 100644
              set_pos = self._set_new_position
              # Reset state when cover reached the position.
              if curr_pos - set_pos < 5 and curr_pos - set_pos >= -5:
-@@ -155,6 +159,8 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+@@ -155,6 +161,8 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
      @property
      def is_closed(self):
          """Return if the cover is closed or not."""
@@ -59,7 +71,7 @@ index 0c7cac9..a62fe97 100644
          if isinstance(self._open_cmd, bool):
              return self._current_cover_position == 0
          if self._config[CONF_POSITIONING_MODE] == MODE_NONE:
-@@ -276,6 +282,7 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+@@ -276,6 +284,7 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
          """Device status was updated."""
          self._previous_state = self._state
          self._state = self.dp_value(self._dp_id)
@@ -67,7 +79,7 @@ index 0c7cac9..a62fe97 100644
  
          if self.has_config(CONF_CURRENT_POSITION_DP):
              curr_pos = self.dp_value(CONF_CURRENT_POSITION_DP)
-@@ -284,12 +291,22 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+@@ -284,12 +293,31 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
                  stopped = (
                      self._previous_state is None or self._previous_state == self._state
                  )
@@ -75,8 +87,6 @@ index 0c7cac9..a62fe97 100644
 -
 -            if self._position_inverted:
 -                curr_pos = 100 - curr_pos
--
--            self._current_cover_position = curr_pos
 +                # A moving boolean/string report is not a midpoint. Keep the
 +                # previous observation instead of inventing a false 50%.
 +                curr_pos = (0 if closed else 100) if stopped else None
@@ -94,9 +104,19 @@ index 0c7cac9..a62fe97 100644
 +                self._current_state_action = STATE_STOPPED
 +                self._set_new_position = None
  
+-            self._current_cover_position = curr_pos
++        if self._state == self._stop_cmd:
++            # A stop report means the motor is not moving, even when a
++            # missing position never reached the requested target.
++            self._current_state_action = STATE_STOPPED
++            self._set_new_position = None
++            if self._state_reset_task is not None:
++                self._state_reset_task.cancel()
++                self._state_reset_task = None
+ 
          if (
              self._config[CONF_POSITIONING_MODE] == MODE_TIME_BASED
-@@ -333,6 +350,12 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+@@ -333,6 +361,12 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
          if action == STATE_SET_CMD and position is not None:
              curr_pos = self.current_cover_position
              self._set_new_position = position
@@ -109,12 +129,44 @@ index 0c7cac9..a62fe97 100644
              pos_diff = position - curr_pos
              # Prevent stuck state when interrupted on middle of cmd
              if state == STATE_STOPPED:
+@@ -342,8 +376,31 @@ class LocalTuyaCover(LocalTuyaEntity, CoverEntity):
+                     self._current_state_action = STATE_SET_CLOSING
+             else:
+                 self._current_state_action = STATE_STOPPED
++        self._schedule_state_reset()
+         # Write state data.
+         self.schedule_update_ha_state()
+ 
++    def _schedule_state_reset(self):
++        """Clear a moving state that never received a position update."""
++        if self._state_reset_task is not None:
++            self._state_reset_task.cancel()
++            self._state_reset_task = None
++        hass = getattr(self, "hass", None)
++        action = self._current_state_action
++        if hass is None or action == STATE_STOPPED:
++            return
++
++        async def reset():
++            try:
++                await asyncio.sleep(STUCK_STATE_TIMEOUT)
++                if self._current_state_action == action:
++                    self._current_state_action = STATE_STOPPED
++                    self._set_new_position = None
++                    self.schedule_update_ha_state()
++            except asyncio.CancelledError:
++                pass
++
++        self._state_reset_task = hass.async_create_task(reset())
++
+ 
+ async_setup_entry = partial(async_setup_entry, DOMAIN, LocalTuyaCover, flow_schema)
 diff --git a/custom_components/localtuya/entity.py b/custom_components/localtuya/entity.py
-index a031ff4..5ad1ff6 100644
+index a031ff4..a05d602 100644
 --- a/custom_components/localtuya/entity.py
 +++ b/custom_components/localtuya/entity.py
 @@ -1,3 +1,4 @@
-+# ha-homelab: replace stale entity status on reconnect (v2)
++# ha-homelab: replace stale entity status on reconnect (v3)
  """Code shared between all platforms."""
  
  import logging

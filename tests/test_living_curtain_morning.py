@@ -438,7 +438,7 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
         await self.run_rule('028')
         self.assertIn(('cover', 'close_cover', 'cover.bedroom_curtains_l'), self.events)
         self.assertIn(('switch', 'turn_off', 'switch.bedroom_guard'), self.events)
-        self.assertIn(('cover', 'set_cover_position', 'cover.mishka_curtains_two_l'), self.events)
+        self.assertIn(('cover', 'close_cover', 'cover.mishka_curtains_two_l'), self.events)
 
     async def test_global_override_during_warmup_stops_curtain_movement(self):
         def enable_override(call, target):

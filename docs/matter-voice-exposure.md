@@ -236,9 +236,9 @@ because Kitchen stays in `opening`/`closing` at its 97/3 endpoints. The Mishka
 motors stay in `opening`/`closing` and keep reporting a placeholder 50, so for
 them a moving report is trusted when it carries any other position; the
 placeholder 50 is ignored and the stored position stays. Mishka `open_cover`,
-`close_cover` and the morning/scheduled direct calls use the absolute position
-target (DP104) at 0/100 instead of the direction DP101. Otherwise the cover
-keeps the stored position. Unavailable covers (for example while the Mishka
+`close_cover` and the scheduled closing automation use the direction command
+DP101: a live test on 2026-12-23 showed that DP104 absolute targets did not move
+these motors. Otherwise the cover keeps the stored position. Unavailable covers (for example while the Mishka
 guard is off) are ignored. A 50 percent reading that arrives together with a
 state change, as LocalTuya does on reconnect, is also ignored even after the
 50-second warm-up; a 50 percent position update while the state stays unchanged
