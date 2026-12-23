@@ -247,6 +247,13 @@ Populate these from the privately retained, observed Dooya frames, not from the
 placeholder zeroes in `secrets.yaml.example`. The selected command variants are
 Open `button: 1`, `check: 1`, and Close `button: 3`, `check: 3`, each observed for
 both profiles. Alternative observed check nibbles are not cycled or guessed.
+The same Dooya command is also used by the synthetic voice covers for dining,
+kitchen, bedroom, studio, Mishka 1 and Mishka 2. Their learned identities are
+read from `dining_curtain_rf_*`, `kitchen_curtain_rf_*`, `bedroom_curtain_rf_*`,
+`studio_curtain_rf_*`, `mishka_one_curtain_rf_*` and `mishka_two_curtain_rf_*`
+(`_remote_id` and `_channel`). Each cover powers its guard, waits four seconds,
+sends the Dooya command, then sends the existing Wi-Fi command after the
+remaining warm-up.
 The remote identifier and channel select the target profile; private captures,
 actual identifiers, and secrets must not be copied into the public RF project.
 
