@@ -324,8 +324,10 @@ replace the old Laser target; rules 027 and 078 replace Kitchen guard 1.
 The existing schedules, overrides, action order, and delays are retained.
 
 Bedroom guard uses `switch.bedroom_guard` (ESPHome). Rules 028 and 076 retain
-their existing evening/morning triggers, sticky override, delays and all other
-targets; only the retired Bedroom guard 3 entity reference changes.
+their existing evening/morning triggers and all other targets. Bedroom guard
+power-on and power-off follow the schedule even while Bedroom Sticky is ON so
+the curtain motor stays manually controllable with the remote; Sticky still
+blocks the automatic Bedroom closing movement.
 
 ### Living lamp
 
@@ -338,9 +340,12 @@ automations include the new Bedroom Lamp; rule 112 uses the Living lamp relay.
 
 ### Studio guard
 
-The converted WP5 outlet uses `switch.studio_guard` / Studio guard. Rules 027
-and 078 retain their existing curtain schedules, overrides, delays, and all
-other targets; only the former `switch.studio_guard_1` target changes.
+The converted WP5 outlet uses `switch.studio_guard` / Studio guard. Rule 027
+retains its evening schedule, delays and other targets. Studio guard power
+follows the morning and evening schedule even while Studio Sticky is ON so the
+curtain motor stays manually controllable with the remote. Sticky still blocks
+the automatic Studio closing movement, and Studio never opens automatically in
+the morning.
 
 ### Bathroom warmer
 

@@ -11,21 +11,21 @@
       "name": "cover.py",
       "source_path": "custom_components/localtuya/cover.py",
       "source_sha256": "e5a0f563de34a0252cd2f732f264deab9f6e9c9dc5d32fbf9ee4e34545424af9",
-      "patched_sha256": "808500e9bcdb740714628a07f8ee79f0dfee72415efe5c43c5bd59852249cd04",
+      "patched_sha256": "d1bf4b35c3f272ed856a0edc91436cc9266d25beeee7e882c66765c8c3d42df2",
       "patcher": "patch_cover"
     },
     {
       "name": "entity.py",
       "source_path": "custom_components/localtuya/entity.py",
       "source_sha256": "0d8dd10ed6bae58d5a8d0ff693dba93c8b79f0eb3dd9dfdf69a0d6130f19784b",
-      "patched_sha256": "ab086331a9c6097e5981a1566f8151e21a54fdc918f1794ef95e35ecf88586f7",
+      "patched_sha256": "dfd9aaa1cfcbe2f0e5f575f610188f7397fa667bbfab753fea4f8387fd2611e8",
       "patcher": "patch_entity"
     },
     {
       "name": "coordinator.py",
       "source_path": "custom_components/localtuya/coordinator.py",
       "source_sha256": "da2b6bac4ea47a168e32fb1093afca69454fce34958e1eb2dc2a62f8929b8585",
-      "patched_sha256": "8d74fc774570a606e8ba12e1c0b1ce36b1b00920c0dd6e353c9c975e76dfd123",
+      "patched_sha256": "bfe6ccd5df8b0954a542a772cb5825539fccf6728eef3f1864929860e6f3d4e8",
       "patcher": "patch_coordinator"
     }
   ]
