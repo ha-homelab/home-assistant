@@ -25,9 +25,13 @@ cannot be recalled.
   checked before each controlled switch.
 - Fixed-time light shutdowns and solar-surplus lighting commands use the same
   room ownership, including shared lights.
-- Scheduled curtain opening/closing, motor power, RF transmissions and delayed
-  Wi-Fi fallbacks require both the global Curtains Sticky and the room Sticky
-  to be OFF. A blocked room does not stop other rooms from completing their run.
+- Scheduled curtain opening/closing, RF transmissions and delayed Wi-Fi
+  fallbacks require both the global Curtains Sticky and the room Sticky to be
+  OFF. A blocked room does not stop other rooms from completing their run.
+- Bedroom and Studio guard power stays on its morning and evening schedule while
+  Bedroom Sticky or Studio Sticky is ON, so their curtain motors remain
+  manually controllable with the remote. Their automatic curtain movement is
+  still blocked. Studio still never opens automatically in the morning.
 
 Other current camera/MQTT motion paths capture images or send notifications.
 Sensor reporting continues while Sticky is ON; non-lighting consumers continue
@@ -57,8 +61,10 @@ Genuine availability recovery remains separate.
 
 Studio's previous wall-lamp motion rules were retired when that lamp moved to
 the dining room. Studio Sticky and its UI controls are intentionally retained;
-Studio Sticky still protects automatic Studio curtain closing and motor power.
-Studio opening remains manual only. See
+Studio Sticky still protects automatic Studio curtain closing. Studio guard
+power follows the morning and evening schedule while Studio Sticky is ON so the
+motor can be controlled manually with the remote. Studio opening remains manual
+only. See
 [the migration record](dining-arc-lamp.md#remove-the-old-lighting-role).
 
 ## Persistent overrides and command boundaries
@@ -71,11 +77,13 @@ Manual light buttons, notification action buttons and explicit household
 shutdown scripts retain their direct-control behavior. Sticky is an automatic
 control override, not a lock that prevents an owner from switching a light.
 
-Curtains check the override again after warm-up, before each movement and before
-delayed motor power-off. Enabling Sticky while a run waits prevents later
-commands; it cannot recall an RF packet or stop a movement already sent. When
-updating from the old rules, cancel their pending runs before reloading so an old
-one-hour delayed power-off cannot finish under the former policy.
+Curtains check the override again after warm-up and before each automatic
+movement; other rooms also check it before delayed motor power-off. Bedroom and
+Studio guard power-on and power-off keep following their schedule while the room
+Sticky is ON. Enabling Sticky while a run waits prevents later movement commands;
+it cannot recall an RF packet or stop a movement already sent. When updating
+from the old rules, cancel their pending runs before reloading so an old one-hour
+delayed power-off cannot finish under the former policy.
 
 ## Diagnosing an apparent bypass
 

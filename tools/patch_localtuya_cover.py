@@ -15,9 +15,9 @@ import argparse
 import hashlib
 from pathlib import Path
 
-COVER_MARKER = "# ha-homelab: tolerate missing absolute cover positions (v2)\n"
-ENTITY_MARKER = "# ha-homelab: replace stale entity status on reconnect (v2)\n"
-COORDINATOR_MARKER = "# ha-homelab: replace stale device status on reconnect (v2)\n"
+COVER_MARKER = "# ha-homelab: tolerate missing absolute cover positions (v3)\n"
+ENTITY_MARKER = "# ha-homelab: replace stale entity status on reconnect (v3)\n"
+COORDINATOR_MARKER = "# ha-homelab: replace stale device status on reconnect (v3)\n"
 
 COVER_REPLACEMENTS = (
     (
@@ -83,6 +83,63 @@ COVER_REPLACEMENTS = (
         "                self._current_state_action = STATE_STOPPED\n"
         "                self.schedule_update_ha_state()\n                return\n"
         "            pos_diff = position - curr_pos\n",
+    ),
+    (
+        "COVER_TIMEOUT_TOLERANCE = 3.0\n",
+        "COVER_TIMEOUT_TOLERANCE = 3.0\nSTUCK_STATE_TIMEOUT = 60.0\n",
+    ),
+    (
+        "        self._current_task = None\n\n    @property\n",
+        "        self._current_task = None\n"
+        "        self._state_reset_task = None\n\n    @property\n",
+    ),
+    (
+        "            elif reconnecting:\n"
+        "                # A reconnect packet without a valid measured position must\n"
+        "                # not keep the previous session's cached position or motion.\n"
+        "                self._current_cover_position = None\n"
+        "                self._current_state_action = STATE_STOPPED\n"
+        "                self._set_new_position = None\n\n"
+        "        if (\n",
+        "            elif reconnecting:\n"
+        "                # A reconnect packet without a valid measured position must\n"
+        "                # not keep the previous session's cached position or motion.\n"
+        "                self._current_cover_position = None\n"
+        "                self._current_state_action = STATE_STOPPED\n"
+        "                self._set_new_position = None\n\n"
+        "        if self._state == self._stop_cmd:\n"
+        "            # A stop report means the motor is not moving, even when a\n"
+        "            # missing position never reached the requested target.\n"
+        "            self._current_state_action = STATE_STOPPED\n"
+        "            self._set_new_position = None\n"
+        "            if self._state_reset_task is not None:\n"
+        "                self._state_reset_task.cancel()\n"
+        "                self._state_reset_task = None\n\n"
+        "        if (\n",
+    ),
+    (
+        "        # Write state data.\n        self.schedule_update_ha_state()\n",
+        "        self._schedule_state_reset()\n"
+        "        # Write state data.\n        self.schedule_update_ha_state()\n\n"
+        "    def _schedule_state_reset(self):\n"
+        "        \"\"\"Clear a moving state that never received a position update.\"\"\"\n"
+        "        if self._state_reset_task is not None:\n"
+        "            self._state_reset_task.cancel()\n"
+        "            self._state_reset_task = None\n"
+        "        hass = getattr(self, \"hass\", None)\n"
+        "        action = self._current_state_action\n"
+        "        if hass is None or action == STATE_STOPPED:\n"
+        "            return\n\n"
+        "        async def reset():\n"
+        "            try:\n"
+        "                await asyncio.sleep(STUCK_STATE_TIMEOUT)\n"
+        "                if self._current_state_action == action:\n"
+        "                    self._current_state_action = STATE_STOPPED\n"
+        "                    self._set_new_position = None\n"
+        "                    self.schedule_update_ha_state()\n"
+        "            except asyncio.CancelledError:\n"
+        "                pass\n\n"
+        "        self._state_reset_task = hass.async_create_task(reset())\n",
     ),
 )
 
