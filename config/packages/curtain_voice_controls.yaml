@@ -827,11 +827,12 @@ template:
           {% set g = 'switch.mishka_guard' %}
           {% set p = state_attr(m, 'current_position') %}
           {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
+          {% set moving = states(m) in ['opening', 'closing'] %}
           {% set trusted = is_state(g, 'on')
-             and states(m) in ['open', 'closed']
+             and states(m) in ['open', 'closed', 'opening', 'closing']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
-             and not (p == 50
-                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
+             and not (p == 50 and (moving
+                  or as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0)))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
@@ -861,9 +862,15 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - action: cover.open_cover
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
+            data:
+              position: 100
             continue_on_error: true
         close_cover:
           - variables:
@@ -887,9 +894,15 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - action: cover.close_cover
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
+            data:
+              position: 0
             continue_on_error: true
         set_cover_position:
           - variables:
@@ -937,11 +950,12 @@ template:
           {% set g = 'switch.mishka_guard' %}
           {% set p = state_attr(m, 'current_position') %}
           {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
+          {% set moving = states(m) in ['opening', 'closing'] %}
           {% set trusted = is_state(g, 'on')
-             and states(m) in ['open', 'closed']
+             and states(m) in ['open', 'closed', 'opening', 'closing']
              and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
-             and not (p == 50
-                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
+             and not (p == 50 and (moving
+                  or as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0)))
              and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
              and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
           {% if trusted %}
@@ -971,9 +985,15 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - action: cover.open_cover
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
+            data:
+              position: 100
             continue_on_error: true
         close_cover:
           - variables:
@@ -997,9 +1017,15 @@ template:
                 continue_on_error: true
               - delay:
                   seconds: 40
-          - action: cover.close_cover
+          - wait_template: "{{ has_value(motor) }}"
+            timeout:
+              seconds: 180
+            continue_on_timeout: false
+          - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
+            data:
+              position: 0
             continue_on_error: true
         set_cover_position:
           - variables:
@@ -1142,14 +1168,14 @@ automation:
       - condition: template
         value_template: >-
           {% set config = {
-            'cover.living_curtains_l': ['switch.living_guard', true, 1, 99, false],
-            'cover.living_light_curtains_l': ['switch.living_guard', false, 1, 99, false],
-            'cover.dining_curtains_l': ['switch.dining_guard', true, 1, 99, false],
-            'cover.kitchen_curtains_l': ['switch.kitchen_guard', false, 3, 97, true],
-            'cover.bedroom_curtains_l': ['switch.bedroom_guard', true, 1, 99, false],
-            'cover.studio_curtains': ['switch.studio_guard', false, 1, 99, false],
-            'cover.mishka_curtains_one_l': ['switch.mishka_guard', false, 1, 99, false],
-            'cover.mishka_curtains_two_l': ['switch.mishka_guard', false, 1, 99, false]
+            'cover.living_curtains_l': ['switch.living_guard', true, 1, 99, false, false],
+            'cover.living_light_curtains_l': ['switch.living_guard', false, 1, 99, false, false],
+            'cover.dining_curtains_l': ['switch.dining_guard', true, 1, 99, false, false],
+            'cover.kitchen_curtains_l': ['switch.kitchen_guard', false, 3, 97, true, false],
+            'cover.bedroom_curtains_l': ['switch.bedroom_guard', true, 1, 99, false, false],
+            'cover.studio_curtains': ['switch.studio_guard', false, 1, 99, false, false],
+            'cover.mishka_curtains_one_l': ['switch.mishka_guard', false, 1, 99, false, true],
+            'cover.mishka_curtains_two_l': ['switch.mishka_guard', false, 1, 99, false, true]
           } %}
           {% set entity = trigger.entity_id %}
           {% set cfg = config.get(entity) %}
@@ -1160,7 +1186,8 @@ automation:
              and not state_attr(entity, 'restored')
              and p is number and 0 <= p <= 100
              and (states(entity) in ['open', 'closed']
-                  or (cfg[4] and states(entity) in ['opening', 'closing'] and (c <= cfg[2] or c >= cfg[3])))
+                  or (cfg[4] and states(entity) in ['opening', 'closing'] and (c <= cfg[2] or c >= cfg[3]))
+                  or (cfg[5] and states(entity) in ['opening', 'closing'] and p != 50))
              and not (p == 50
                   and as_timestamp(states[entity].last_changed, 0) >= as_timestamp(states[entity].last_updated, 0))
              and as_timestamp(now()) - as_timestamp(states[guard].last_changed, 0) >= 50
@@ -1169,14 +1196,14 @@ automation:
       - variables:
           cfg: >-
             {{ {
-              'cover.living_curtains_l': ['living', true, 1, 99, false],
-              'cover.living_light_curtains_l': ['living_sheer', false, 1, 99, false],
-              'cover.dining_curtains_l': ['dining', true, 1, 99, false],
-              'cover.kitchen_curtains_l': ['kitchen', false, 3, 97, true],
-              'cover.bedroom_curtains_l': ['bedroom', true, 1, 99, false],
-              'cover.studio_curtains': ['studio', false, 1, 99, false],
-              'cover.mishka_curtains_one_l': ['mishka_one', false, 1, 99, false],
-              'cover.mishka_curtains_two_l': ['mishka_two', false, 1, 99, false]
+              'cover.living_curtains_l': ['living', true, 1, 99, false, false],
+              'cover.living_light_curtains_l': ['living_sheer', false, 1, 99, false, false],
+              'cover.dining_curtains_l': ['dining', true, 1, 99, false, false],
+              'cover.kitchen_curtains_l': ['kitchen', false, 3, 97, true, false],
+              'cover.bedroom_curtains_l': ['bedroom', true, 1, 99, false, false],
+              'cover.studio_curtains': ['studio', false, 1, 99, false, false],
+              'cover.mishka_curtains_one_l': ['mishka_one', false, 1, 99, false, true],
+              'cover.mishka_curtains_two_l': ['mishka_two', false, 1, 99, false, true]
             }[trigger.entity_id] }}
       - variables:
           corrected: >-
