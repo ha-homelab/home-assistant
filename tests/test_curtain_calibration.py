@@ -165,16 +165,14 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
         self.put(motor, "opening", {"current_position": 0}, seconds_ago=5)
         self.assertEqual(self.render(cover_id, stored=37), 37)
 
-    def test_mishka_open_close_use_absolute_position(self):
+    def test_mishka_open_close_use_direction_command(self):
         for cover_id in ("cover.curtain_voice_mishka_one", "cover.curtain_voice_mishka_two"):
             cover = self.covers[cover_id]
-            for action_name, position in (("open_cover", 100), ("close_cover", 0)):
+            for action_name, service in (("open_cover", "cover.open_cover"), ("close_cover", "cover.close_cover")):
                 with self.subTest(cover=cover_id, action=action_name):
                     last = cover[action_name][-1]
-                    self.assertEqual(last["action"], "cover.set_cover_position")
+                    self.assertEqual(last["action"], service)
                     self.assertEqual(last["target"]["entity_id"], "{{ motor }}")
-                    self.assertEqual(last["data"]["position"], position)
-                    self.assertIn("has_value(motor)", cover[action_name][-2]["wait_template"])
 
     def test_guard_off_filters_unavailable_and_bogus_50(self):
         for cover_id, (guard, motor, _invert) in COVERS.items():

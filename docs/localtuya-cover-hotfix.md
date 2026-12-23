@@ -58,6 +58,14 @@ The patch should be removed once the equivalent fix is present upstream.
   `/config/backups/localtuya_cover/20261217T211311Z/`.
 - Deployed patched hashes match `patches/localtuya/baseline.json`.
 
+## Hotfix v3, 2026-12-23
+
+The Mishka motors ignored absolute DP104 targets and kept reporting 50 while
+LocalTuya stayed in `closing`/`opening`, which disabled the opposite direction
+button in the dashboard. The v3 patch clears a moving state when the device
+reports `stop` and resets an unconfirmed moving state after 60 seconds. It also
+replaces the v2 marker in the generator, diff and baseline hashes.
+
 ## Historical live verification, 2026-09-23 local time (v1, superseded)
 
 - Old v1 installed output SHA256:
