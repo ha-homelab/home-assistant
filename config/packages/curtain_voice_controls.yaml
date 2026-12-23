@@ -198,6 +198,13 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.living_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.living_guard
@@ -340,6 +347,13 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.living_light_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.living_guard
@@ -447,6 +461,13 @@ template:
               - delay:
                   seconds: 40
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.dining_curtains_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
@@ -561,6 +582,13 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.kitchen_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.kitchen_guard
@@ -671,6 +699,13 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.bedroom_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.bedroom_guard
@@ -778,6 +813,13 @@ template:
               - delay:
                   seconds: 40
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.studio_curtains
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
@@ -892,6 +934,13 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.mishka_curtains_one_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.mishka_guard
@@ -1000,6 +1049,13 @@ template:
               - delay:
                   seconds: 40
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+        stop_cover:
+          - variables:
+              motor: cover.mishka_curtains_two_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
