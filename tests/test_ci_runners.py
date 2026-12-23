@@ -181,7 +181,11 @@ class RunnerBoundaryTests(unittest.TestCase):
                             self.assertIn("(github.event.repository.private == true && !(", runner)
                             self.assertIn("'[\"untrusted-event-refused\"]'", runner)
                             self.assertIn("(vars.CI_RUNNER_HOSTED_LABELS != '' && vars.CI_RUNNER_HOSTED_LABELS)", runner)
-                            if path.name == 'quality-gate.yml' and name in {'scope', 'gate'}:
+                            control_lane = (
+                                "vars.CI_RUNNER_CONTROL_LABELS != '' && "
+                                "vars.CI_RUNNER_CONTROL_LABELS"
+                            ) in runner
+                            if path.name == 'quality-gate.yml' and control_lane:
                                 # The metadata role asks the control lane first
                                 # and is never pool-eligible: a gate that spends
                                 # its life waiting must not hold a work slot.
