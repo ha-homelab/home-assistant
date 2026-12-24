@@ -12,7 +12,7 @@
       "source_path": "custom_components/localthings/registry/capabilities/fridge.py",
       "deployed_path": "/config/custom_components/localthings/registry/capabilities/fridge.py",
       "source_sha256": "02573f006d823ff8d2e7f2b11d9618f36328199d7de017538cf2b0ceb6a86c7d",
-      "patched_sha256": "5df5e101c766b25fad2d7e72a4b3e12dc4d88f7accb6cc9adb6e93804a681c02"
+      "patched_sha256": "e9ee9a22a79e98fe886c52b9b413fb1268fbd235cad72dffaed650da25139465"
     }
   ]
 }
