@@ -61,6 +61,12 @@ ENDPOINTS = {
     "cover.curtain_voice_kitchen": (3, 97),
 }
 
+# Studio ZHA cover reverts to a stale position after its movement timeout, so
+# its wrapper reads the saved position instead of the physical state directly.
+PHYSICAL_TRUSTED = tuple(
+    cover_id for cover_id in COVERS if cover_id != "cover.curtain_voice_studio"
+)
+
 
 @unittest.skipUnless(HA_AVAILABLE, "Home Assistant runtime is not installed")
 class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
@@ -112,7 +118,8 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
         return int(Template(self.covers[cover_id]["position"], self.hass).async_render())
 
     def test_every_cover_maps_calibrated_endpoints_to_exact_0_and_100(self):
-        for cover_id, (guard, motor, invert) in COVERS.items():
+        for cover_id in PHYSICAL_TRUSTED:
+            guard, motor, invert = COVERS[cover_id]
             low, high = ENDPOINTS.get(cover_id, (1, 99))
             cases = ((low, 0), (low + 1, low + 1), (45, 45), (high - 1, high - 1), (high, 100))
             for corrected, expected in cases:
@@ -123,7 +130,8 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(self.render(cover_id), expected)
 
     def test_full_open_and_close_render_exact_endpoints(self):
-        for cover_id, (guard, motor, invert) in COVERS.items():
+        for cover_id in PHYSICAL_TRUSTED:
+            guard, motor, invert = COVERS[cover_id]
             low, high = ENDPOINTS.get(cover_id, (1, 99))
             for expected, corrected in ((100, high), (0, low)):
                 raw = (100 - corrected) if invert else corrected
@@ -208,8 +216,16 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
                 self.put(motor, "opening", {"current_position": 50}, seconds_ago=5)
                 self.assertEqual(self.render(cover_id, stored=37), 37)
 
+    def test_studio_ignores_stale_physical_timeout(self):
+        cover_id = "cover.curtain_voice_studio"
+        guard, motor, _invert = COVERS[cover_id]
+        self.put(guard, "on", seconds_ago=600)
+        self.put(motor, "closed", {"current_position": 0}, seconds_ago=5)
+        self.assertEqual(self.render(cover_id, stored=100), 100)
+
     def test_trusted_genuine_50_and_reconnect_50(self):
-        for cover_id, (guard, motor, _invert) in COVERS.items():
+        for cover_id in PHYSICAL_TRUSTED:
+            guard, motor, _invert = COVERS[cover_id]
             with self.subTest(cover=cover_id, case="genuine"):
                 self.put(guard, "on", seconds_ago=120)
                 self.put(

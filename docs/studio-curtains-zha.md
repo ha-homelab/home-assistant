@@ -209,6 +209,16 @@ motor stays manually controllable with the remote. Studio opening remains manual
 only. Evening rule 027 keeps its one-hour power-off delay and closes the Studio
 curtain only while both Curtains Sticky and Studio Sticky are OFF.
 
+## Stale physical position after a manual opening (2026-12-24)
+
+ZHA sets the cover to `opening` immediately after a command, then reverts it
+to the old position after its 300-second movement timeout if the motor sends
+no position report. On 2026-12-24 a manual opening sent no report and the
+wrapper trusted the reverted `closed`/`0` value, so `cover.curtain_voice_studio`
+showed closed while the curtain was open. The Studio wrapper position now
+reads `input_number.curtain_voice_studio_position`; the save automation updates
+that helper only from real motor position reports.
+
 ## Studio single-button RF remote
 
 The single-button RF remote uses protocol 1, 24 bits, code
