@@ -148,18 +148,23 @@ class KitchenDiningCurtainDaylightTest(MorningDaylightCases, unittest.IsolatedAs
     entity_id = 'automation.open_curtains_in_the_morning'
     services = [('switch', 'turn_on'), ('cover', 'open_cover'), ('switch', 'turn_off')]
     expected_calls = [
+        ('switch', 'turn_on', {'entity_id': ['switch.studio_guard']}),
         ('switch', 'turn_on', {'entity_id': ['switch.dining_guard']}),
         ('switch', 'turn_on', {'entity_id': ['switch.kitchen_guard']}),
-        ('cover', 'open_cover', {'entity_id': ['cover.kitchen_curtains_l']}),
-        ('cover', 'open_cover', {'entity_id': ['cover.dining_curtains_l']}),
+        ('cover', 'open_cover', {'entity_id': ['cover.curtain_voice_kitchen']}),
+        ('cover', 'open_cover', {'entity_id': ['cover.curtain_voice_dining']}),
         ('switch', 'turn_off', {'entity_id': ['switch.dining_guard']}),
+        ('switch', 'turn_off', {'entity_id': ['switch.kitchen_guard']}),
     ]
 
     def prepare_actions(self, rule):
-        self.assertNotIn('studio', str(rule['actions']))
+        self.assertNotIn('curtain_voice_studio', str(rule['actions']))
         for branch in rule['actions'][0]['parallel']:
             delays = [step['delay'] for step in branch['sequence'] if 'delay' in step]
-            self.assertIn('00:01:30', delays)
+            if 'switch.studio_guard' in str(branch):
+                self.assertEqual(delays, [])
+            else:
+                self.assertEqual(delays, ['00:01:30', '00:01:00'])
             for step in branch['sequence']:
                 if 'delay' in step:
                     step['delay'] = 0
@@ -168,8 +173,10 @@ class KitchenDiningCurtainDaylightTest(MorningDaylightCases, unittest.IsolatedAs
         self.hass.states.async_set('input_boolean.dining_room_sticky', 'on')
         await self.event('2026-10-07', '07:10:00', '07:10:00', 'sun')
         self.assertCountEqual(self.calls, [
+            ('switch', 'turn_on', {'entity_id': ['switch.studio_guard']}),
             ('switch', 'turn_on', {'entity_id': ['switch.kitchen_guard']}),
-            ('cover', 'open_cover', {'entity_id': ['cover.kitchen_curtains_l']}),
+            ('cover', 'open_cover', {'entity_id': ['cover.curtain_voice_kitchen']}),
+            ('switch', 'turn_off', {'entity_id': ['switch.kitchen_guard']}),
         ])
 
 

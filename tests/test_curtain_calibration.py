@@ -165,12 +165,23 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
         self.put(motor, "opening", {"current_position": 0}, seconds_ago=5)
         self.assertEqual(self.render(cover_id, stored=37), 37)
 
+    def test_every_cover_stops_its_motor(self):
+        for cover_id, (_guard, motor, _invert) in COVERS.items():
+            with self.subTest(cover=cover_id):
+                action = self.covers[cover_id]["stop_cover"][-1]
+                self.assertEqual(action["action"], "cover.stop_cover")
+                self.assertEqual(action["target"]["entity_id"], "{{ motor }}")
+                self.assertEqual(action["continue_on_error"], True)
+
     def test_mishka_open_close_use_direction_command(self):
         for cover_id in ("cover.curtain_voice_mishka_one", "cover.curtain_voice_mishka_two"):
             cover = self.covers[cover_id]
             for action_name, service in (("open_cover", "cover.open_cover"), ("close_cover", "cover.close_cover")):
                 with self.subTest(cover=cover_id, action=action_name):
-                    last = cover[action_name][-1]
+                    last = next(
+                        step for step in reversed(cover[action_name])
+                        if step.get("action") == service
+                    )
                     self.assertEqual(last["action"], service)
                     self.assertEqual(last["target"]["entity_id"], "{{ motor }}")
 

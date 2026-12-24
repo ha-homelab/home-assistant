@@ -34,7 +34,7 @@
         - input_boolean.kitchen_sticky
         state: 'off'
       - service: cover.close_cover
-        entity_id: cover.kitchen_curtains_l
+        entity_id: cover.curtain_voice_kitchen
         continue_on_error: true
       - delay: 01:00:00
       - condition: state
@@ -58,7 +58,7 @@
           state: 'off'
         then:
         - service: cover.close_cover
-          entity_id: cover.studio_curtains
+          entity_id: cover.curtain_voice_studio
           continue_on_error: true
       - delay: 01:00:00
       - service: switch.turn_off
@@ -80,7 +80,7 @@
         - input_boolean.dining_room_sticky
         state: 'off'
       - service: cover.close_cover
-        entity_id: cover.dining_curtains_l
+        entity_id: cover.curtain_voice_dining
         continue_on_error: true
       - delay: 01:00:00
       - condition: state

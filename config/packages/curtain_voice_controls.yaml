@@ -117,6 +117,7 @@ template:
         open_cover:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_curtains_l
           - action: input_number.set_value
             target:
@@ -156,9 +157,21 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_curtains_l
           - action: input_number.set_value
             target:
@@ -198,9 +211,28 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.living_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -211,9 +243,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_living_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -231,6 +265,17 @@ template:
             data:
               position: "{{ 100 - target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Living Sheer Curtains
         unique_id: curtain_voice_living_sheer_curtains
@@ -259,6 +304,7 @@ template:
         open_cover:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_light_curtains_l
           - action: input_number.set_value
             target:
@@ -298,9 +344,21 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_light_curtains_l
           - action: input_number.set_value
             target:
@@ -340,9 +398,28 @@ template:
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.living_light_curtains_l
+          - action: cover.stop_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.living_guard
+              guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_light_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -353,9 +430,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_living_sheer_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -373,6 +452,17 @@ template:
             data:
               position: "{{ target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Dining Curtains
         unique_id: curtain_voice_dining_curtains
@@ -401,6 +491,7 @@ template:
         open_cover:
           - variables:
               guard: switch.dining_guard
+              guard_release: script.curtain_voice_guard_off_dining
               motor: cover.dining_curtains_l
           - action: input_number.set_value
             target:
@@ -410,23 +501,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_dining_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret dining_curtain_rf_remote_id
+              channel: !secret dining_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.dining_guard
+              guard_release: script.curtain_voice_guard_off_dining
               motor: cover.dining_curtains_l
           - action: input_number.set_value
             target:
@@ -436,23 +555,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_dining_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret dining_curtain_rf_remote_id
+              channel: !secret dining_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.dining_curtains_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.dining_guard
+              guard_release: script.curtain_voice_guard_off_dining
               motor: cover.dining_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -463,9 +617,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_dining_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -483,6 +639,17 @@ template:
             data:
               position: "{{ 100 - target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Kitchen Curtains
         unique_id: curtain_voice_kitchen_curtains
@@ -512,6 +679,7 @@ template:
         open_cover:
           - variables:
               guard: switch.kitchen_guard
+              guard_release: script.curtain_voice_guard_off_kitchen
               motor: cover.kitchen_curtains_l
           - action: input_number.set_value
             target:
@@ -521,23 +689,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_kitchen_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret kitchen_curtain_rf_remote_id
+              channel: !secret kitchen_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.kitchen_guard
+              guard_release: script.curtain_voice_guard_off_kitchen
               motor: cover.kitchen_curtains_l
           - action: input_number.set_value
             target:
@@ -547,23 +743,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_kitchen_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret kitchen_curtain_rf_remote_id
+              channel: !secret kitchen_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.kitchen_curtains_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.kitchen_guard
+              guard_release: script.curtain_voice_guard_off_kitchen
               motor: cover.kitchen_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -574,9 +805,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_kitchen_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -594,6 +827,17 @@ template:
             data:
               position: "{{ target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Bedroom Curtains
         unique_id: curtain_voice_bedroom_curtains
@@ -622,6 +866,7 @@ template:
         open_cover:
           - variables:
               guard: switch.bedroom_guard
+              guard_release: script.curtain_voice_guard_off_bedroom
               motor: cover.bedroom_curtains_l
           - action: input_number.set_value
             target:
@@ -631,23 +876,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_bedroom_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret bedroom_curtain_rf_remote_id
+              channel: !secret bedroom_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.bedroom_guard
+              guard_release: script.curtain_voice_guard_off_bedroom
               motor: cover.bedroom_curtains_l
           - action: input_number.set_value
             target:
@@ -657,23 +930,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_bedroom_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret bedroom_curtain_rf_remote_id
+              channel: !secret bedroom_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.bedroom_curtains_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.bedroom_guard
+              guard_release: script.curtain_voice_guard_off_bedroom
               motor: cover.bedroom_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -684,9 +992,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_bedroom_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -704,6 +1014,17 @@ template:
             data:
               position: "{{ 100 - target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Studio Curtains
         unique_id: curtain_voice_studio_curtains
@@ -732,6 +1053,7 @@ template:
         open_cover:
           - variables:
               guard: switch.studio_guard
+              guard_release: script.curtain_voice_guard_off_studio
               motor: cover.studio_curtains
           - action: input_number.set_value
             target:
@@ -741,23 +1063,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_studio_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret studio_curtain_rf_remote_id
+              channel: !secret studio_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.studio_guard
+              guard_release: script.curtain_voice_guard_off_studio
               motor: cover.studio_curtains
           - action: input_number.set_value
             target:
@@ -767,23 +1117,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_studio_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret studio_curtain_rf_remote_id
+              channel: !secret studio_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.studio_curtains
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.studio_guard
+              guard_release: script.curtain_voice_guard_off_studio
               motor: cover.studio_curtains
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -794,9 +1179,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_studio_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -814,6 +1201,17 @@ template:
             data:
               position: "{{ target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Mishka Curtains 1
         unique_id: curtain_voice_mishka_curtains_one
@@ -843,6 +1241,7 @@ template:
         open_cover:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_one_l
           - action: input_number.set_value
             target:
@@ -852,23 +1251,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_mishka_one_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_one_curtain_rf_remote_id
+              channel: !secret mishka_one_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_one_l
           - action: input_number.set_value
             target:
@@ -878,23 +1305,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_mishka_one_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_one_curtain_rf_remote_id
+              channel: !secret mishka_one_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.mishka_curtains_one_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_one_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -905,9 +1367,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_mishka_one_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -925,6 +1389,17 @@ template:
             data:
               position: "{{ target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: Mishka Curtains 2
         unique_id: curtain_voice_mishka_curtains_two
@@ -954,6 +1429,7 @@ template:
         open_cover:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_two_l
           - action: input_number.set_value
             target:
@@ -963,23 +1439,51 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.curtain_voice_mishka_two_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_two_curtain_rf_remote_id
+              channel: !secret mishka_two_curtain_rf_channel
+              button: 1
+              check: 1
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.open_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
         close_cover:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_two_l
           - action: input_number.set_value
             target:
@@ -989,23 +1493,58 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.curtain_voice_mishka_two_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
                   entity_id: "{{ guard }}"
                 continue_on_error: true
               - delay:
-                  seconds: 40
+                  seconds: 4
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_two_curtain_rf_remote_id
+              channel: !secret mishka_two_curtain_rf_channel
+              button: 3
+              check: 3
+              repeats: 3
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ guard_was_off }}"
+            then:
+              - delay:
+                  seconds: 36
           - action: cover.close_cover
+            target:
+              entity_id: "{{ motor }}"
+            continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
+        stop_cover:
+          - variables:
+              motor: cover.mishka_curtains_two_l
+          - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
             continue_on_error: true
         set_cover_position:
           - variables:
               guard: switch.mishka_guard
+              guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_two_l
               target: "{{ position | float(0) | round(0) | int }}"
           - action: input_number.set_value
@@ -1016,9 +1555,11 @@ template:
           - action: "input_boolean.turn_{{ 'on' if target > 0 else 'off' }}"
             target:
               entity_id: input_boolean.curtain_voice_mishka_two_open
+          - variables:
+              guard_was_off: "{{ not is_state(guard, 'on') }}"
           - if:
               - condition: template
-                value_template: "{{ not is_state(guard, 'on') }}"
+                value_template: "{{ guard_was_off }}"
             then:
               - action: switch.turn_on
                 target:
@@ -1036,6 +1577,17 @@ template:
             data:
               position: "{{ target }}"
             continue_on_error: true
+          - if:
+              - condition: or
+                conditions:
+                  - condition: template
+                    value_template: "{{ guard_was_off }}"
+                  - condition: template
+                    value_template: "{{ is_state(guard_release, 'on') }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: "{{ guard_release }}"
 
       - name: All Curtains
         unique_id: curtain_voice_all_curtains
@@ -1194,3 +1746,90 @@ automation:
       - action: "input_boolean.turn_{{ 'on' if corrected | int > 0 else 'off' }}"
         target:
           entity_id: "{{ 'input_boolean.curtain_voice_' ~ cfg[0] ~ '_open' }}"
+
+script:
+  curtain_voice_guard_off_living:
+    alias: "Curtains: release living guard power"
+    description: >-
+      Turn off the living-room curtain guard ten minutes after the last
+      movement that powered it on. Restart on each new movement so the shared
+      living guard stays on until both motors settle.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.living_guard
+        continue_on_error: true
+
+  curtain_voice_guard_off_dining:
+    alias: "Curtains: release dining guard power"
+    description: >-
+      Turn off the dining guard ten minutes after the movement that powered it on.
+      Restart on each new movement.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.dining_guard
+        continue_on_error: true
+
+  curtain_voice_guard_off_kitchen:
+    alias: "Curtains: release kitchen guard power"
+    description: >-
+      Turn off the kitchen guard ten minutes after the movement that powered it on.
+      Restart on each new movement.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.kitchen_guard
+        continue_on_error: true
+
+  curtain_voice_guard_off_bedroom:
+    alias: "Curtains: release bedroom guard power"
+    description: >-
+      Turn off the bedroom guard ten minutes after the movement that powered it on.
+      Restart on each new movement.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.bedroom_guard
+        continue_on_error: true
+
+  curtain_voice_guard_off_studio:
+    alias: "Curtains: release studio guard power"
+    description: >-
+      Turn off the studio guard ten minutes after the movement that powered it on.
+      Restart on each new movement.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.studio_guard
+        continue_on_error: true
+
+  curtain_voice_guard_off_mishka:
+    alias: "Curtains: release Mishka guard power"
+    description: >-
+      Turn off the shared Mishka guard ten minutes after the last movement that
+      powered it on. Restart on each new movement so the guard stays on until
+      both rear-bedroom motors settle.
+    mode: restart
+    sequence:
+      - delay:
+          minutes: 10
+      - action: switch.turn_off
+        target:
+          entity_id: switch.mishka_guard
+        continue_on_error: true
