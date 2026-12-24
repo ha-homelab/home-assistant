@@ -44,7 +44,7 @@
         - input_boolean.dining_room_sticky
         state: 'off'
       - service: cover.open_cover
-        entity_id: cover.dining_curtains_l
+        entity_id: cover.curtain_voice_dining
         continue_on_error: true
       - delay: 00:01:00
       - condition: state
@@ -71,7 +71,16 @@
         - input_boolean.kitchen_sticky
         state: 'off'
       - service: cover.open_cover
-        entity_id: cover.kitchen_curtains_l
+        entity_id: cover.curtain_voice_kitchen
+        continue_on_error: true
+      - delay: 00:01:00
+      - condition: state
+        entity_id:
+        - input_boolean.curtains_sticky
+        - input_boolean.kitchen_sticky
+        state: 'off'
+      - service: switch.turn_off
+        entity_id: switch.kitchen_guard
         continue_on_error: true
   mode: single
   trace:

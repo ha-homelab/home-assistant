@@ -638,14 +638,14 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "940cb4ca89a91fdf45476a7e694c74fa8a7ca9a7c3ab6144df8933243149d517",
+      "behavior_sha256": "d6ea8c6e8bcfbcd9d7449843e38a4dda0ded54ec39109c11bc842d8a85f712c5",
       "references": [
         "automation.close_curtains_in_the_evening",
         "cover.close_cover",
-        "cover.dining_curtains_l",
-        "cover.kitchen_curtains_l",
+        "cover.curtain_voice_dining",
+        "cover.curtain_voice_kitchen",
+        "cover.curtain_voice_studio",
         "cover.office_curtains_r",
-        "cover.studio_curtains",
         "input_boolean.curtains_sticky",
         "input_boolean.dining_room_sticky",
         "input_boolean.kitchen_sticky",
@@ -661,9 +661,9 @@
       ],
       "imported_behavior_sha256": "84d51ba30817ea4d0555c50e97d00983718dd1447298eb41cdf6650c26360357",
       "behavior_change": {
-        "date": "2026-12-20",
-        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
-        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
+        "date": "2026-12-24",
+        "reason": "Run automatic curtain schedules through the canonical cover.curtain_voice_* covers so the saved synthetic positions stay in sync with the physical motors, replacing direct physical-motor targets in kitchen, dining, studio, bedroom and Mishka branches.",
+        "previous_change": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain."
       }
     },
     {
@@ -685,13 +685,13 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "8461495486a5b13b4ecd946c34b2edd2ca6738ca39eaa1e651a1bfbb6d4d92a5",
+      "behavior_sha256": "b0efedc254c2b000f084331b5df83715bfc9c806ab6d3bf1637a2f69f04f7aef",
       "references": [
         "automation.close_bedrooms_curtains_in_the_evening",
-        "cover.bedroom_curtains_l",
         "cover.close_cover",
-        "cover.mishka_curtains_one_l",
-        "cover.mishka_curtains_two_l",
+        "cover.curtain_voice_bedroom",
+        "cover.curtain_voice_mishka_one",
+        "cover.curtain_voice_mishka_two",
         "input_boolean.bedroom_sticky",
         "input_boolean.curtains_sticky",
         "input_boolean.mishka_room_sticky",
@@ -702,9 +702,9 @@
       ],
       "imported_behavior_sha256": "f2222f72bfd0b570b8ba9437501827e8596c1db5593b6bf498360948aaf9e41e",
       "behavior_change": {
-        "date": "2026-12-20",
-        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
-        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
+        "date": "2026-12-24",
+        "reason": "Run automatic curtain schedules through the canonical cover.curtain_voice_* covers so the saved synthetic positions stay in sync with the physical motors, replacing direct physical-motor targets in kitchen, dining, studio, bedroom and Mishka branches.",
+        "previous_change": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain."
       }
     },
     {
@@ -2097,11 +2097,11 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "e927a8713a6017392c79c3cc8c6c54717b2e22d749f1c7735804aa431ff23e47",
+      "behavior_sha256": "69229770011401d1eea5bc11b02aaf491e822b6b47ef00684d4f7e4ce881f84b",
       "references": [
         "automation.open_curtains_in_the_morning",
-        "cover.dining_curtains_l",
-        "cover.kitchen_curtains_l",
+        "cover.curtain_voice_dining",
+        "cover.curtain_voice_kitchen",
         "cover.open_cover",
         "input_boolean.curtains_sticky",
         "input_boolean.dining_room_sticky",
@@ -2114,9 +2114,9 @@
       ],
       "imported_behavior_sha256": "d4eb53793f125d569d4372ec385cdfe41f0ef3856d67434d92f5d60e53ccae16",
       "behavior_change": {
-        "date": "2026-12-20",
-        "reason": "Keep Bedroom and Studio guard power on schedule while the room Sticky is on so curtains remain manually controllable by remote; Sticky still blocks automatic curtain movement. Studio morning guard powers on without opening the Studio curtain.",
-        "previous_change": "Require owning room Sticky helpers to remain explicitly OFF before each automatic lighting/curtain command, including delayed commands and energy selection; preserve independent rooms and manual-only Studio morning opening."
+        "date": "2026-12-24",
+        "reason": "Run automatic curtain schedules through the canonical cover.curtain_voice_* covers so the saved synthetic positions stay in sync with the physical motors, and turn off Kitchen guard one minute after the morning open while both Sticky helpers remain off.",
+        "previous_change": "Run automatic curtain schedules through the canonical cover.curtain_voice_* covers so the saved synthetic positions stay in sync with the physical motors, replacing direct physical-motor targets in kitchen, dining, studio, bedroom and Mishka branches."
       }
     },
     {

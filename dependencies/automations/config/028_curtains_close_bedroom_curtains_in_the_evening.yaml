@@ -24,7 +24,7 @@
         - input_boolean.mishka_room_sticky
         state: 'off'
       - service: cover.close_cover
-        entity_id: cover.mishka_curtains_one_l
+        entity_id: cover.curtain_voice_mishka_one
         continue_on_error: true
       - delay: 00:01:30
       - condition: state
@@ -33,7 +33,7 @@
         - input_boolean.mishka_room_sticky
         state: 'off'
       - service: cover.close_cover
-        entity_id: cover.mishka_curtains_two_l
+        entity_id: cover.curtain_voice_mishka_two
         continue_on_error: true
     - sequence:
       - service: switch.turn_on
@@ -48,7 +48,7 @@
           state: 'off'
         then:
         - service: cover.close_cover
-          entity_id: cover.bedroom_curtains_l
+          entity_id: cover.curtain_voice_bedroom
           continue_on_error: true
       - delay: 01:00:00
       - service: switch.turn_off

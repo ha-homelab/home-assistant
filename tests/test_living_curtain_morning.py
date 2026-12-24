@@ -63,15 +63,17 @@ class LivingCurtainFallbackTest(unittest.IsolatedAsyncioTestCase):
         tx = scripts['living_curtain_send_rf']
         self.assertEqual(move['mode'], 'parallel')
         self.assertEqual(tx['mode'], 'queued')
-        self.assertEqual(move['sequence'][3]['delay'], {'seconds': 3})
+        power_delay = next(step for step in move['sequence'] if step.get('delay') == {'seconds': 3})
         self.assertEqual(tx['sequence'][-1]['delay'], {'seconds': 2})
-        move['sequence'][3]['delay'] = {'milliseconds': 30}
+        power_delay['delay'] = {'milliseconds': 30}
         tx['sequence'][-1]['delay'] = {'milliseconds': 20}
-        for branch in move['sequence'][-1]['parallel']:
+        parallel = next(step for step in reversed(move['sequence']) if 'parallel' in step)
+        for branch in parallel['parallel']:
             wait = branch['sequence'][1]
             self.assertEqual(wait['timeout'], {'seconds': 180})
             self.assertFalse(wait['continue_on_timeout'])
             wait['timeout'] = {'seconds': 1}
+        self.config.setdefault('script', {})['curtain_voice_guard_off_living'] = {'sequence': []}
         self.events = []
         self.cover_called = {entity: asyncio.Event() for entity in (MAIN, SHEER)}
         self.rf_times = []
@@ -303,7 +305,7 @@ class LivingCurtainCallerContractTest(unittest.TestCase):
             return found
         branches = self.config['027']['actions'][0]['parallel']
         for branch, room, cover in zip(branches, ('kitchen', 'studio', 'dining'),
-                                      ('kitchen_curtains_l', 'studio_curtains', 'dining_curtains_l')):
+                                      ('curtain_voice_kitchen', 'curtain_voice_studio', 'curtain_voice_dining')):
             sequence = branch['sequence']
             self.assertEqual([step['delay'] for step in sequence if 'delay' in step],
                              ['00:01:30', '01:00:00'])
@@ -313,7 +315,7 @@ class LivingCurtainCallerContractTest(unittest.TestCase):
                 ('switch.turn_off', f'switch.{room}_guard'),
             ])
         # Morning Studio opens manually; the guard only powers the motor.
-        self.assertNotIn('cover.studio_curtains', str(self.config['078']['actions']))
+        self.assertNotIn('cover.curtain_voice_studio', str(self.config['078']['actions']))
         self.assertIn("'entity_id': 'switch.studio_guard'", str(self.config['078']['actions']))
 
     def test_three_callers_choose_the_requested_targets(self):
@@ -355,7 +357,7 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
         self.events.append((call.domain, call.service, target))
         if self.after_call:
             self.after_call(call, target)
-        if self.fail_studio and target == 'cover.studio_curtains':
+        if self.fail_studio and target == 'cover.curtain_voice_studio':
             raise HomeAssistantError('Simulated unavailable Studio Zigbee motor')
 
     async def run_rule(self, number):
@@ -382,14 +384,16 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
     async def test_morning_preserves_manual_only_studio(self):
         await self.run_rule('078')
         self.assertIn(('switch', 'turn_on', 'switch.studio_guard'), self.events)
-        self.assertFalse(any(target == 'cover.studio_curtains'
+        self.assertFalse(any(target == 'cover.curtain_voice_studio'
                              for _, _, target in self.events))
-        self.assertIn(('cover', 'open_cover', 'cover.kitchen_curtains_l'), self.events)
-        self.assertIn(('cover', 'open_cover', 'cover.dining_curtains_l'), self.events)
+        self.assertIn(('cover', 'open_cover', 'cover.curtain_voice_kitchen'), self.events)
+        self.assertIn(('cover', 'open_cover', 'cover.curtain_voice_dining'), self.events)
+        self.assertIn(('switch', 'turn_off', 'switch.dining_guard'), self.events)
+        self.assertIn(('switch', 'turn_off', 'switch.kitchen_guard'), self.events)
 
     async def test_evening_closes_new_cover_before_existing_power_off(self):
         await self.run_rule('027')
-        closed = self.events.index(('cover', 'close_cover', 'cover.studio_curtains'))
+        closed = self.events.index(('cover', 'close_cover', 'cover.curtain_voice_studio'))
         off = self.events.index(('switch', 'turn_off', 'switch.studio_guard'))
         self.assertLess(closed, off)
         self.assertIn(('script', 'living_curtains_move', None), self.events)
@@ -397,13 +401,14 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
     async def test_unavailable_studio_does_not_abort_other_morning_targets(self):
         self.fail_studio = True
         await self.run_rule('078')
-        self.assertIn(('cover', 'open_cover', 'cover.dining_curtains_l'), self.events)
+        self.assertIn(('cover', 'open_cover', 'cover.curtain_voice_dining'), self.events)
         self.assertIn(('switch', 'turn_off', 'switch.dining_guard'), self.events)
+        self.assertIn(('switch', 'turn_off', 'switch.kitchen_guard'), self.events)
 
     async def test_unavailable_studio_does_not_abort_evening_power_off(self):
         self.fail_studio = True
         await self.run_rule('027')
-        self.assertIn(('cover', 'close_cover', 'cover.dining_curtains_l'), self.events)
+        self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_dining'), self.events)
         self.assertIn(('switch', 'turn_off', 'switch.studio_guard'), self.events)
 
 
@@ -413,11 +418,11 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
                 self.events.clear()
                 self.hass.states.async_set('input_boolean.studio_sticky', state)
                 await self.run_rule('027')
-                self.assertNotIn(('cover', 'close_cover', 'cover.studio_curtains'), self.events)
+                self.assertNotIn(('cover', 'close_cover', 'cover.curtain_voice_studio'), self.events)
                 self.assertIn(('switch', 'turn_on', 'switch.studio_guard'), self.events)
                 self.assertIn(('switch', 'turn_off', 'switch.studio_guard'), self.events)
-                self.assertIn(('cover', 'close_cover', 'cover.kitchen_curtains_l'), self.events)
-                self.assertIn(('cover', 'close_cover', 'cover.dining_curtains_l'), self.events)
+                self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_kitchen'), self.events)
+                self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_dining'), self.events)
 
     async def test_room_override_during_warmup_blocks_movement_and_late_poweroff(self):
         def enable_override(call, target):
@@ -426,19 +431,19 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
         self.after_call = enable_override
         await self.run_rule('027')
         self.assertIn(('switch', 'turn_on', 'switch.dining_guard'), self.events)
-        self.assertNotIn(('cover', 'close_cover', 'cover.dining_curtains_l'), self.events)
+        self.assertNotIn(('cover', 'close_cover', 'cover.curtain_voice_dining'), self.events)
         self.assertNotIn(('switch', 'turn_off', 'switch.dining_guard'), self.events)
-        self.assertIn(('cover', 'close_cover', 'cover.kitchen_curtains_l'), self.events)
+        self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_kitchen'), self.events)
 
     async def test_sticky_after_movement_keeps_delayed_poweroff(self):
         def enable_override(call, target):
-            if target == 'cover.bedroom_curtains_l':
+            if target == 'cover.curtain_voice_bedroom':
                 self.hass.states.async_set('input_boolean.bedroom_sticky', 'on')
         self.after_call = enable_override
         await self.run_rule('028')
-        self.assertIn(('cover', 'close_cover', 'cover.bedroom_curtains_l'), self.events)
+        self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_bedroom'), self.events)
         self.assertIn(('switch', 'turn_off', 'switch.bedroom_guard'), self.events)
-        self.assertIn(('cover', 'close_cover', 'cover.mishka_curtains_two_l'), self.events)
+        self.assertIn(('cover', 'close_cover', 'cover.curtain_voice_mishka_two'), self.events)
 
     async def test_global_override_during_warmup_stops_curtain_movement(self):
         def enable_override(call, target):
@@ -456,8 +461,8 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
         cases = [('024', 'mishka_room', 'switch.mishka_guard'),
                  ('025', 'mishka_room', 'switch.mishka_guard'),
                  ('076', 'mishka_room', 'switch.mishka_guard'),
-                 ('028', 'mishka_room', 'cover.mishka_curtains_one_l'),
-                 ('028', 'mishka_room', 'cover.mishka_curtains_two_l'),
+                 ('028', 'mishka_room', 'cover.curtain_voice_mishka_one'),
+                 ('028', 'mishka_room', 'cover.curtain_voice_mishka_two'),
                  ('078', 'dining_room', 'switch.dining_guard'),
                  ('078', 'kitchen', 'switch.kitchen_guard')]
         for rule, room, target in cases:
@@ -481,8 +486,8 @@ class StudioCurtainMigrationTest(unittest.IsolatedAsyncioTestCase):
                 self.hass.states.async_set(f'input_boolean.{room}_sticky', 'on')
                 await self.run_rule(rule)
                 self.assertIn((domain, service, target), self.events)
-                self.assertFalse(any(target == 'cover.bedroom_curtains_l' or
-                                     target == 'cover.studio_curtains'
+                self.assertFalse(any(target == 'cover.curtain_voice_bedroom' or
+                                     target == 'cover.curtain_voice_studio'
                                      for _, _, target in self.events))
                 self.hass.states.async_set(f'input_boolean.{room}_sticky', 'off')
 

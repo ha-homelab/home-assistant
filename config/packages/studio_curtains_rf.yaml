@@ -1,0 +1,50 @@
+# Single-button RF remote for the studio curtain.
+# One press opens the curtain, the next press closes it.
+# The debounce ignores the remote's repeated packets; the running action
+# blocks further triggers while the curtain wrapper is busy.
+automation:
+  - id: rf_studio_remote_toggle
+    alias: "RF: Studio remote toggle curtain"
+    description: >-
+      Toggle the studio curtain on the single-button RF remote. Open when the
+      curtain is closed, close otherwise. Ignore repeated packets during the
+      two-second debounce and while the curtain action is running.
+    triggers:
+      - trigger: mqtt
+        topic: rf/received
+        qos: 0
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set packet = trigger.payload | from_json({}) %}
+          {{ packet is mapping
+             and packet.get('source') == 'rf'
+             and packet.get('origin') == 'radio'
+             and packet.get('format') == 'rc_switch'
+             and packet.get('protocol') == 1
+             and packet.get('bits') == 24
+             and packet.get('code') == '011110111010000001100100' }}
+      - condition: template
+        value_template: >-
+          {% set last = this.attributes.get('last_triggered') %}
+          {{ last is none or (as_timestamp(now()) - as_timestamp(last)) >= 2 }}
+    actions:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: cover.curtain_voice_studio
+                state: 'closed'
+            sequence:
+              - action: cover.open_cover
+                target:
+                  entity_id: cover.curtain_voice_studio
+                continue_on_error: true
+        default:
+          - action: cover.close_cover
+            target:
+              entity_id: cover.curtain_voice_studio
+            continue_on_error: true
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
