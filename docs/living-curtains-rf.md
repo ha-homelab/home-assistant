@@ -123,9 +123,11 @@ RF operation from the later Wi-Fi fallback.
   call is removed from that branch; its fallback now belongs to the helper.
 
 Kitchen/dining rule 078 starts at **sunrise or 06:35, whichever is later** and
-retains its 90-second Wi-Fi motor warm-up. Bedroom schedules are unchanged.
-Both living-room motors use `switch.living_guard`. These flows leave that
-socket on, as before; they add no new living-room power-off policy.
+retains its 90-second Wi-Fi motor warm-up. Both dining and kitchen now turn off
+their guard one minute after the open when both Sticky helpers remain off.
+Bedroom schedules are unchanged. Both living-room motors use
+`switch.living_guard`; the living-room helper now releases that guard ten
+minutes after its last movement (see below).
 
 ### Morning daylight correction — 2026-10-07
 
@@ -287,3 +289,63 @@ separately from configuration validation and API dispatch. On rollback,
 restore the three previous automation files, reload them after a fresh idle
 check, then remove the helper package only when no running caller depends on
 it. Retain the private learned captures and original firmware recovery copies.
+
+## RF remotes
+
+Both remotes publish through `rf/received` as protocol 1, 24-bit `rc_switch`
+packets. Each automation checks the exact code and uses `mode: single`, so the
+remote's repeated packets cannot replay a command while the action is running.
+
+### Living-room three-button remote
+
+The three-button remote in the living room controls both canonical living-room
+covers (`cover.curtain_voice_living` and `cover.curtain_voice_living_sheer`):
+
+- First button, code `000010011100110010001000`:
+  `automation.rf_living_remote_open_both_curtains` opens both curtains.
+- Middle button, code `000010011100110010000010`:
+  `automation.rf_living_remote_stop_both_curtains` stops both curtains.
+- Third button, code `000010011100110010000100`:
+  `automation.rf_living_remote_close_both_curtains` closes both curtains.
+
+The automations live in `config/packages/living_curtains_rf.yaml`. They call
+the canonical covers, not the raw motors, so the covers keep their saved
+positions and use their normal guard, Dooya RF and Wi-Fi fallback logic. Each
+automation adds a two-second delay after the cover call to absorb repeats.
+
+### Studio single-button remote
+
+The single-button remote in the studio uses code
+`011110111010000001100100`. Automation
+`automation.rf_studio_remote_toggle_curtain` in
+`config/packages/studio_curtains_rf.yaml` opens
+`cover.curtain_voice_studio` when it is closed and closes it otherwise. The
+remote's repeated packets are suppressed by a two-second `last_triggered`
+check and by `mode: single`.
+
+## Guard power release
+
+Each canonical curtain wrapper can power its room guard on. When it does, or
+when that guard's release script is already running, it starts the matching
+`script.curtain_voice_guard_off_*` helper after the movement command. These six
+scripts use `mode: restart`, wait ten minutes and then turn off the room guard:
+
+- `script.curtain_voice_guard_off_living` → `switch.living_guard`
+- `script.curtain_voice_guard_off_dining` → `switch.dining_guard`
+- `script.curtain_voice_guard_off_kitchen` → `switch.kitchen_guard`
+- `script.curtain_voice_guard_off_bedroom` → `switch.bedroom_guard`
+- `script.curtain_voice_guard_off_studio` → `switch.studio_guard`
+- `script.curtain_voice_guard_off_mishka` → `switch.mishka_guard`
+
+A new movement on a shared guard restarts the same ten-minute timer, so the
+living and Mishka guards stay on while either associated motor is active. If
+the guard was already powered by a schedule, the wrapper does not start the
+ten-minute timer; the schedule keeps its own power-off behavior. This avoids
+leaving a guard powered all day after a voice or manual move while preserving
+scheduled control.
+
+`script.living_curtains_move` also updates the synthetic living positions and
+shares the ten-minute living-guard release. The scheduled living-room callers
+(027, 029 and 077) still use that helper; 027, 028 and 078 use the canonical
+`cover.curtain_voice_*` entities for kitchen, dining, studio, bedroom and both
+Mishka curtains, keeping the saved synthetic positions aligned with the motors.

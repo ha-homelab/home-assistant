@@ -208,3 +208,16 @@ Studio movement command. The power-on does not depend on Studio Sticky, so the
 motor stays manually controllable with the remote. Studio opening remains manual
 only. Evening rule 027 keeps its one-hour power-off delay and closes the Studio
 curtain only while both Curtains Sticky and Studio Sticky are OFF.
+
+## Studio single-button RF remote
+
+The single-button RF remote uses protocol 1, 24 bits, code
+`011110111010000001100100` on `rf/received`. Automation
+`automation.rf_studio_remote_toggle_curtain` in
+`config/packages/studio_curtains_rf.yaml` toggles the canonical
+`cover.curtain_voice_studio`: it opens the curtain when closed and closes it
+when open. Repeated packets from one press are ignored by a two-second
+`last_triggered` check and by `mode: single`. Because the canonical wrapper owns
+`switch.studio_guard`, it powers the motor when needed and releases the guard
+through `script.curtain_voice_guard_off_studio` ten minutes after the movement
+if it turned the power on.
