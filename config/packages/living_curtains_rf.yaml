@@ -1,5 +1,108 @@
 # Fast RF start with an independent Wi-Fi fallback for each living-room motor.
 # Learned identifiers live only in the installation's private secrets.yaml.
+automation:
+  - id: rf_living_remote_open
+    alias: "RF: Living remote open both curtains"
+    description: >-
+      Open both living-room curtains when the first button of the three-button
+      RF remote sends its exact code. Repeats are ignored while the action runs.
+    triggers:
+      - trigger: mqtt
+        topic: rf/received
+        qos: 0
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set packet = trigger.payload | from_json({}) %}
+          {{ packet is mapping
+             and packet.get('source') == 'rf'
+             and packet.get('origin') == 'radio'
+             and packet.get('format') == 'rc_switch'
+             and packet.get('protocol') == 1
+             and packet.get('bits') == 24
+             and packet.get('code') == '000010011100110010001000' }}
+    actions:
+      - action: cover.open_cover
+        target:
+          entity_id:
+            - cover.curtain_voice_living
+            - cover.curtain_voice_living_sheer
+        continue_on_error: true
+      - delay:
+          seconds: 2
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: rf_living_remote_stop
+    alias: "RF: Living remote stop both curtains"
+    description: >-
+      Stop both living-room curtains when the middle button of the three-button
+      RF remote sends its exact code. Repeats are ignored while the action runs.
+    triggers:
+      - trigger: mqtt
+        topic: rf/received
+        qos: 0
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set packet = trigger.payload | from_json({}) %}
+          {{ packet is mapping
+             and packet.get('source') == 'rf'
+             and packet.get('origin') == 'radio'
+             and packet.get('format') == 'rc_switch'
+             and packet.get('protocol') == 1
+             and packet.get('bits') == 24
+             and packet.get('code') == '000010011100110010000010' }}
+    actions:
+      - action: cover.stop_cover
+        target:
+          entity_id:
+            - cover.curtain_voice_living
+            - cover.curtain_voice_living_sheer
+        continue_on_error: true
+      - delay:
+          seconds: 2
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
+  - id: rf_living_remote_close
+    alias: "RF: Living remote close both curtains"
+    description: >-
+      Close both living-room curtains when the third button of the three-button
+      RF remote sends its exact code. Repeats are ignored while the action runs.
+    triggers:
+      - trigger: mqtt
+        topic: rf/received
+        qos: 0
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set packet = trigger.payload | from_json({}) %}
+          {{ packet is mapping
+             and packet.get('source') == 'rf'
+             and packet.get('origin') == 'radio'
+             and packet.get('format') == 'rc_switch'
+             and packet.get('protocol') == 1
+             and packet.get('bits') == 24
+             and packet.get('code') == '000010011100110010000100' }}
+    actions:
+      - action: cover.close_cover
+        target:
+          entity_id:
+            - cover.curtain_voice_living
+            - cover.curtain_voice_living_sheer
+        continue_on_error: true
+      - delay:
+          seconds: 2
+    mode: single
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+
 script:
   living_curtain_send_rf:
     alias: "Curtains: Send one living-room RF command"
