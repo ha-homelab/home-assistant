@@ -92,6 +92,9 @@ class LivingCurtainFallbackTest(unittest.IsolatedAsyncioTestCase):
         self.hass.services.async_register('cover', 'open_cover', self.cover)
         self.hass.services.async_register('cover', 'close_cover', self.cover)
         self.hass.services.async_register('cover', 'set_cover_position', self.cover)
+        self.hass.services.async_register('input_number', 'set_value', self.set_number)
+        self.hass.services.async_register('input_boolean', 'turn_on', self.set_boolean)
+        self.hass.services.async_register('input_boolean', 'turn_off', self.set_boolean)
         self.assertTrue(await async_setup_component(self.hass, 'script', self.config))
         await self.hass.async_start()
         self.assertTrue(self.hass.services.has_service('script', 'living_curtains_move'))
@@ -128,6 +131,19 @@ class LivingCurtainFallbackTest(unittest.IsolatedAsyncioTestCase):
         self.cover_called[entity].set()
         if entity in self.fail_cover:
             raise HomeAssistantError('Simulated Wi-Fi motor failure')
+
+    async def set_number(self, call):
+        entity = call.data['entity_id']
+        if isinstance(entity, list):
+            entity = entity[0]
+        self.hass.states.async_set(entity, str(call.data['value']))
+
+    async def set_boolean(self, call):
+        entity = call.data['entity_id']
+        if isinstance(entity, list):
+            entity = entity[0]
+        self.hass.states.async_set(
+            entity, 'on' if call.service == 'turn_on' else 'off')
 
     async def move(self, command='open', curtain='both'):
         await self.hass.services.async_call('script', 'living_curtains_move',
