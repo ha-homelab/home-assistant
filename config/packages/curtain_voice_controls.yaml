@@ -1034,22 +1034,11 @@ template:
         availability: "{{ true }}"
         state: "{{ 'closed' if states('input_number.curtain_voice_studio_position') | float(0) <= 0 else 'open' }}"
         position: >-
-          {% set m = 'cover.studio_curtains' %}
-          {% set g = 'switch.studio_guard' %}
-          {% set p = state_attr(m, 'current_position') %}
-          {% set c = [[p | float, 0] | max, 100] | min if p is number else none %}
-          {% set trusted = is_state(g, 'on')
-             and states(m) in ['open', 'closed']
-             and not state_attr(m, 'restored') and p is number and 0 <= p <= 100
-             and not (p == 50
-                  and as_timestamp(states[m].last_changed, 0) >= as_timestamp(states[m].last_updated, 0))
-             and as_timestamp(now()) - as_timestamp(states[g].last_changed, 0) >= 50
-             and as_timestamp(states[m].last_updated, 0) >= as_timestamp(states[g].last_changed, 0) %}
-          {% if trusted %}
-            {{ 0 if c <= 1 else (100 if c >= 99 else c | round(0) | int) }}
-          {% else %}
-            {{ states('input_number.curtain_voice_studio_position') | float(0) | round(0) | int }}
-          {% endif %}
+          {# ZHA reports optimistic opening/closing and reverts to the old
+             position after its 300-second movement timeout when the motor
+             sends no report. Use the saved position as the source of truth;
+             the save automation updates it only from real motor reports. #}
+          {{ states('input_number.curtain_voice_studio_position') | float(0) | round(0) | int }}
         open_cover:
           - variables:
               guard: switch.studio_guard
