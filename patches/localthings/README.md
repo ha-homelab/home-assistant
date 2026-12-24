@@ -1,4 +1,4 @@
-# LocalThings refrigerator setpoint RMW hotfix
+# LocalThings refrigerator setpoint hotfix
 
 This directory preserves the difference between unmodified LocalThings `0.42.0`
 and the local hotfix for the Family Hub `25K_REF_LCD_FHUB10.0` refrigerator
@@ -23,20 +23,22 @@ The `25K_REF_LCD_FHUB10.0` on firmware `20251031.075639` rejects that payload
 with CoAP `4.00`. Direct OCF writes to `/temperature/desired/cooler/0` are
 accepted with `2.04` but do not change the setpoint (`held: false`).
 
-The working contract is a read-modify-write of the complete
-`/temperatures/vs/0` `x.com.samsung.da.items` array. Keep every item and all
-fields, change only the matching item's `x.com.samsung.da.desired`, and send
-the full array.
+The working contract is to send the matching compartment's item with all of its
+cached fields, changing only `x.com.samsung.da.desired`. The other compartment
+is omitted so a stale cached `desired` value is not echoed back.
 
 ## What the patch changes
 
-- `_temperatures_item_write()` accepts the current vendor rep when available,
-  updates the matching item in place and sends the complete `items` array.
+- `_temperatures_item_write()` accepts the current vendor rep, finds the
+  matching item by `x.com.samsung.da.id`, merges the new `desired` value with
+  `common.merge_items_field`, and sends that one complete item.
 - `_temp_setpoint_write()` passes `resources["/temperatures/vs/0"]` to that
-  helper. When no vendor rep is available, the previous partial write remains
-  as a compatibility fallback.
-- Existing item fields (`current`, `minimum`, `maximum`, `unit`) and the other
-  compartment's item are preserved.
+  helper, and `_temp_item_write()` passes its cached rep at the second call
+  site. When the cached rep has no matching item, the previous single partial
+  item remains as a compatibility fallback.
+
+This matches the final approach in
+[PR #1114](https://github.com/mbillow/localthings/pull/1114).
 
 ## Live verification
 
