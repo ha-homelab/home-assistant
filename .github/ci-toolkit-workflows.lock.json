@@ -1,23 +1,23 @@
 {
   "calls": {
     ".github/workflows/auto-approve-dependencies.yml": {
-      "auto-approve": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-approve-reusable.yml@20b6abe639e90b78e11b74ec0676a366b55e607f"
+      "auto-approve": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-approve-reusable.yml@ff76c0537a8641b63b1c9e4c59c6d363db2263a4"
     },
     ".github/workflows/auto-merge.yml": {
-      "auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@20b6abe639e90b78e11b74ec0676a366b55e607f",
-      "withdraw-auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@20b6abe639e90b78e11b74ec0676a366b55e607f"
+      "auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@ff76c0537a8641b63b1c9e4c59c6d363db2263a4",
+      "withdraw-auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@ff76c0537a8641b63b1c9e4c59c6d363db2263a4"
     }
   },
   "files": {
-    ".github/workflows/toolkit-auto-approve-reusable-20b6abe639e90b78e11b74ec0676a366b55e607f.yml": {
-      "sha256": "8b17b81d6722939573864ed37e5361ae04e3dd6fd0ef27f35c3e1dc0d08f8c20",
+    ".github/workflows/toolkit-auto-approve-reusable-ff76c0537a8641b63b1c9e4c59c6d363db2263a4.yml": {
+      "sha256": "84505379fec7bf4f0378193fc53e00cfeb787fc5d7581abf8bf4540650cef4e8",
       "source_path": ".github/workflows/auto-approve-reusable.yml",
-      "source_sha": "20b6abe639e90b78e11b74ec0676a366b55e607f"
+      "source_sha": "ff76c0537a8641b63b1c9e4c59c6d363db2263a4"
     },
-    ".github/workflows/toolkit-auto-merge-20b6abe639e90b78e11b74ec0676a366b55e607f.yml": {
-      "sha256": "0694aad68f42db0505c8f66be4716a53e97e14f96af391d1d606e4b86ac45d4a",
+    ".github/workflows/toolkit-auto-merge-ff76c0537a8641b63b1c9e4c59c6d363db2263a4.yml": {
+      "sha256": "4f7bb82d36f3cbbe48e1fbe7081de1f30600003da94e723839d89289fdb660f6",
       "source_path": ".github/workflows/auto-merge.yml",
-      "source_sha": "20b6abe639e90b78e11b74ec0676a366b55e607f"
+      "source_sha": "ff76c0537a8641b63b1c9e4c59c6d363db2263a4"
     }
   },
   "local": {
