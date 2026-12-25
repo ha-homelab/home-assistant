@@ -1,0 +1,86 @@
+# Garage 4-gang TS0044 switch: four button actions through Home Assistant.
+# Each button toggles its target on a single press. Multi-press and long-press
+# events are ignored. Stock firmware exposes no outgoing On/Off binding.
+# Ignore availability recovery: when the event entity returns from unavailable
+# it restores its old timestamp and event_type attribute, which must not toggle
+# the target again.
+automation:
+  - id: ha_homelab_garage_4_gang_toggle_lights_button_1
+    alias: 'Garage 4-gang: Toggle lights (button 1)'
+    description: Toggle light.garage on a single press of button 1 on the garage 4-gang switch.
+    triggers:
+      - trigger: state
+        entity_id: event.garage_4_gang_switch_button_1
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.attributes.event_type == 'single_press' }}
+    actions:
+      - action: light.toggle
+        target:
+          entity_id: light.garage
+    mode: single
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_garage_4_gang_toggle_laundry_button_2
+    alias: 'Garage 4-gang: Toggle laundry (button 2)'
+    description: Toggle switch.laundry on a single press of button 2 on the garage 4-gang switch.
+    triggers:
+      - trigger: state
+        entity_id: event.garage_4_gang_switch_button_2
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.attributes.event_type == 'single_press' }}
+    actions:
+      - action: switch.toggle
+        target:
+          entity_id: switch.laundry
+    mode: single
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_garage_4_gang_toggle_door_power_button_3
+    alias: 'Garage 4-gang: Toggle door power (button 3)'
+    description: Toggle switch.garage_door_power on a single press of button 3 on the garage 4-gang switch.
+    triggers:
+      - trigger: state
+        entity_id: event.garage_4_gang_switch_button_3
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.attributes.event_type == 'single_press' }}
+    actions:
+      - action: switch.toggle
+        target:
+          entity_id: switch.garage_door_power
+    mode: single
+    trace:
+      stored_traces: 5
+
+  - id: ha_homelab_garage_4_gang_toggle_pump_power_button_4
+    alias: 'Garage 4-gang: Toggle pump power (button 4)'
+    description: Toggle switch.pump_power_enable on a single press of button 4 on the garage 4-gang switch.
+    triggers:
+      - trigger: state
+        entity_id: event.garage_4_gang_switch_button_4
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.attributes.event_type == 'single_press' }}
+    actions:
+      - action: switch.toggle
+        target:
+          entity_id: switch.pump_power_enable
+    mode: single
+    trace:
+      stored_traces: 5
