@@ -2,14 +2,26 @@
 # Stable entity: automation.porch_motion_triggered.
 - id: ha_homelab_porch_turn_on_lights_after_motion
   alias: 'Porch: Turn on lights after motion'
-  description: Turn on lights after motion. Responds to binary_sensor.rf_porch_one_motion changing to
-    on; or binary_sensor.rf_porch_two_motion changing to on. Runs only when all configured
-    guards pass. Independent lighting commands continue if another device fails.
+  description: Turn on lights after motion. Responds to the RF porch motion sensors, the
+    MQTT mirrors and Frigate porch person occupancy changing to on. Raw porch camera
+    motion and Ring front-door motion are excluded because they fire on passing traffic
+    and shadows, causing false turn-ons and preventing the five-minute timeout from
+    expiring. Runs only when all configured guards pass. Independent lighting commands
+    continue if another device fails.
   triggers:
   - entity_id: binary_sensor.rf_porch_one_motion
     platform: state
     to: 'on'
   - entity_id: binary_sensor.rf_porch_two_motion
+    platform: state
+    to: 'on'
+  - entity_id: binary_sensor.sonoff_rf_bridge_porch_one_motion
+    platform: state
+    to: 'on'
+  - entity_id: binary_sensor.porch_two_motion
+    platform: state
+    to: 'on'
+  - entity_id: binary_sensor.porch_person_occupancy_2
     platform: state
     to: 'on'
   conditions:
@@ -29,7 +41,7 @@
       continue_on_error: true
       data_template:
         brightness: '{{ 100 if now().strftime("%H")|int < 16 or now().strftime("%H")|int > 22 else 100 }}'
-        transition: '{{ 100 if trigger.to_state.state == "on" else 2 }}'
+        transition: 2
   - if:
     - condition: state
       entity_id: input_boolean.porch_sticky
@@ -40,7 +52,7 @@
       continue_on_error: true
       data_template:
         brightness: '{{ 100 if now().strftime("%H")|int < 16 or now().strftime("%H")|int > 22 else 100 }}'
-        transition: '{{ 100 if trigger.to_state.state == "on" else 2 }}'
+        transition: 2
   mode: single
   trace:
     stored_traces: 5
