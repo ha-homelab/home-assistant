@@ -2244,10 +2244,13 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "c729a0f8b8644bfeb69e288a0c23bd5a743385b247868fbbf86ee8aa1010ee08",
+      "behavior_sha256": "d31ab442c28b1db555fbd7dd0c070253f9e8acbcb0285ef26acb5ca535af44be",
       "references": [
+        "binary_sensor.porch_person_occupancy_2",
+        "binary_sensor.porch_two_motion",
         "binary_sensor.rf_porch_one_motion",
         "binary_sensor.rf_porch_two_motion",
+        "binary_sensor.sonoff_rf_bridge_porch_one_motion",
         "input_boolean.porch_sticky",
         "light.porch_one",
         "light.porch_two",
@@ -2256,9 +2259,13 @@
       ],
       "imported_behavior_sha256": "8dfbc3f5f328010bfd6ca2ec0bb10eb00aa9880e403af1e9a37f1e969c9e176f",
       "behavior_change": {
-        "date": "2026-10-10",
-        "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
-        "previous_change": "2026-09-22 motion-light availability recovery"
+        "date": "2026-12-26",
+        "reason": "Stop listening to raw Kerberos porch camera motion and Ring front-door motion, which fire on passing traffic and shadows and keep the five-minute inactivity timer from expiring. Keep the RF porch sensors, their MQTT mirrors and Frigate porch person occupancy; preserve targets, timeout, guards and retry behavior.",
+        "previous_change": {
+          "date": "2026-10-10",
+          "reason": "Apply shared per-device manual-ON protection and genuine availability recovery. Use parallel scoped recovery runs so one failed device cannot block another; preserve all target identities, motion timeouts, sun/time/sticky guards and follow-up actions. Replace the Counter-only last_triggered workaround with the common policy.",
+          "previous_change": "2026-09-22 motion-light availability recovery"
+        }
       }
     },
     {
@@ -2282,10 +2289,13 @@
         "condition",
         "action"
       ],
-      "behavior_sha256": "d4583172470bb0ad4f96161de5d0a9f75b4d7a85cda6d7e1cf1111ffedf35709",
+      "behavior_sha256": "770981fac2173a7161f396823db720b6cbd6d16cbbf78e624568d2a7318ef16b",
       "references": [
+        "binary_sensor.porch_person_occupancy_2",
+        "binary_sensor.porch_two_motion",
         "binary_sensor.rf_porch_one_motion",
         "binary_sensor.rf_porch_two_motion",
+        "binary_sensor.sonoff_rf_bridge_porch_one_motion",
         "input_boolean.porch_sticky",
         "light.porch_one",
         "light.porch_two",
@@ -2294,11 +2304,15 @@
       ],
       "imported_behavior_sha256": "59f7186bec14517502968fa1cd72a87acc2485dbf716cf192424ecd5a3c8e147",
       "behavior_change": {
-        "date": "2026-10-20",
-        "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+        "date": "2026-12-26",
+        "reason": "Stop listening to raw Kerberos porch camera motion and Ring front-door motion, which fire on passing traffic and shadows and cause false turn-ons. Keep the RF porch sensors, their MQTT mirrors and Frigate porch person occupancy. Reduce the turn-on transition from 100 s to 2 s; preserve targets, brightness and guards.",
         "previous_change": {
-          "date": "2026-09-28",
-          "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards."
+          "date": "2026-10-20",
+          "reason": "Respect room Sticky overrides immediately before every motion-driven lighting action, including shared-target overrides. Preserve independent sibling actions, existing triggers, payloads, timeouts and manual-ON/recovery protection.",
+          "previous_change": {
+            "date": "2026-09-28",
+            "reason": "Continue to independent room lighting targets after a device service failure; preserve action order, targets, payloads, triggers and guards."
+          }
         }
       }
     },

@@ -18,6 +18,9 @@
         entity_id:
         - binary_sensor.rf_porch_two_motion
         - binary_sensor.rf_porch_one_motion
+        - binary_sensor.sonoff_rf_bridge_porch_one_motion
+        - binary_sensor.porch_two_motion
+        - binary_sensor.porch_person_occupancy_2
       target_entities:
       - light.porch_one
       - light.porch_two
