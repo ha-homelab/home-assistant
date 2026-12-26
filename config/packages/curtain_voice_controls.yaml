@@ -225,6 +225,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.living_curtains_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret living_main_curtain_rf_remote_id
+              channel: !secret living_main_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -437,6 +445,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.living_light_curtains_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret living_sheer_curtain_rf_remote_id
+              channel: !secret living_sheer_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -649,6 +665,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.dining_curtains_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret dining_curtain_rf_remote_id
+              channel: !secret dining_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -862,6 +886,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.kitchen_curtains_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret kitchen_curtain_rf_remote_id
+              channel: !secret kitchen_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -1074,6 +1106,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.bedroom_curtains_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret bedroom_curtain_rf_remote_id
+              channel: !secret bedroom_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -1275,6 +1315,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.studio_curtains
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret studio_curtain_rf_remote_id
+              channel: !secret studio_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -1488,6 +1536,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.mishka_curtains_one_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_one_curtain_rf_remote_id
+              channel: !secret mishka_one_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"
@@ -1701,6 +1757,14 @@ template:
         stop_cover:
           - variables:
               motor: cover.mishka_curtains_two_l
+          - action: esphome.rf_send_dooya_code
+            data:
+              remote_id: !secret mishka_two_curtain_rf_remote_id
+              channel: !secret mishka_two_curtain_rf_channel
+              button: 5
+              check: 5
+              repeats: 3
+            continue_on_error: true
           - action: cover.stop_cover
             target:
               entity_id: "{{ motor }}"

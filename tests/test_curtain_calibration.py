@@ -176,7 +176,16 @@ class CurtainCalibrationTest(unittest.IsolatedAsyncioTestCase):
     def test_every_cover_stops_its_motor(self):
         for cover_id, (_guard, motor, _invert) in COVERS.items():
             with self.subTest(cover=cover_id):
-                action = self.covers[cover_id]["stop_cover"][-1]
+                actions = self.covers[cover_id]["stop_cover"]
+                rf = next(
+                    step for step in actions
+                    if step.get("action") == "esphome.rf_send_dooya_code"
+                )
+                self.assertEqual(rf["data"]["button"], 5)
+                self.assertEqual(rf["data"]["check"], 5)
+                self.assertEqual(rf["data"]["repeats"], 3)
+                self.assertEqual(rf["continue_on_error"], True)
+                action = actions[-1]
                 self.assertEqual(action["action"], "cover.stop_cover")
                 self.assertEqual(action["target"]["entity_id"], "{{ motor }}")
                 self.assertEqual(action["continue_on_error"], True)

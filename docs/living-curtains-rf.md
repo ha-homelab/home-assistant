@@ -323,6 +323,17 @@ The single-button remote in the studio uses code
 remote's repeated packets are suppressed by a two-second `last_triggered`
 check and by `mode: single`.
 
+## RF stop command
+
+Each canonical curtain `stop_cover` sends a Dooya stop frame with
+`button: 5`, `check: 5`, and `repeats: 3` before the existing Wi-Fi
+`cover.stop_cover` call. The `5/5` fields were captured from the physical
+stop buttons of the dining, kitchen, bedroom, and Mishka 2 remotes. Living,
+studio, and Mishka 1 use the same Dooya stop fields with their own private
+remote identifiers and channels; their stop button press was not captured in
+that pass. Each command uses `continue_on_error: true`, so the Wi-Fi stop
+still runs if RF transmission fails.
+
 ## Guard power release
 
 Each canonical curtain wrapper can power its room guard on. When it does, or
