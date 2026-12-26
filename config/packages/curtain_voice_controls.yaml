@@ -235,6 +235,7 @@ template:
               guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_living_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_living_position
@@ -258,7 +259,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_living_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_living_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -422,6 +447,7 @@ template:
               guard_release: script.curtain_voice_guard_off_living
               motor: cover.living_light_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_living_sheer_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_living_sheer_position
@@ -445,7 +471,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_living_sheer_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_living_sheer_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -609,6 +659,7 @@ template:
               guard_release: script.curtain_voice_guard_off_dining
               motor: cover.dining_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_dining_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_dining_position
@@ -632,7 +683,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_dining_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_dining_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -797,6 +872,7 @@ template:
               guard_release: script.curtain_voice_guard_off_kitchen
               motor: cover.kitchen_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_kitchen_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_kitchen_position
@@ -820,7 +896,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_kitchen_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_kitchen_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -984,6 +1084,7 @@ template:
               guard_release: script.curtain_voice_guard_off_bedroom
               motor: cover.bedroom_curtains_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_bedroom_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_bedroom_position
@@ -1007,7 +1108,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_bedroom_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_bedroom_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -1160,6 +1285,7 @@ template:
               guard_release: script.curtain_voice_guard_off_studio
               motor: cover.studio_curtains
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_studio_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_studio_position
@@ -1183,7 +1309,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_studio_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_studio_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -1348,6 +1498,7 @@ template:
               guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_one_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_mishka_one_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_mishka_one_position
@@ -1371,7 +1522,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_mishka_one_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_mishka_one_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
@@ -1536,6 +1711,7 @@ template:
               guard_release: script.curtain_voice_guard_off_mishka
               motor: cover.mishka_curtains_two_l
               target: "{{ position | float(0) | round(0) | int }}"
+              previous_position: "{{ states('input_number.curtain_voice_mishka_two_position') | float(0) | round(0) | int }}"
           - action: input_number.set_value
             target:
               entity_id: input_number.curtain_voice_mishka_two_position
@@ -1559,7 +1735,31 @@ template:
           - wait_template: "{{ has_value(motor) }}"
             timeout:
               seconds: 180
-            continue_on_timeout: false
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not has_value(motor) }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.curtain_voice_mishka_two_position
+                data:
+                  value: "{{ previous_position }}"
+              - action: "input_boolean.turn_{{ 'on' if previous_position > 0 else 'off' }}"
+                target:
+                  entity_id: input_boolean.curtain_voice_mishka_two_open
+              - if:
+                  - condition: or
+                    conditions:
+                      - condition: template
+                        value_template: "{{ guard_was_off }}"
+                      - condition: template
+                        value_template: "{{ is_state(guard_release, 'on') }}"
+                then:
+                  - action: script.turn_on
+                    target:
+                      entity_id: "{{ guard_release }}"
+              - stop: "Curtain motor is unavailable; previous position restored."
           - action: cover.set_cover_position
             target:
               entity_id: "{{ motor }}"
