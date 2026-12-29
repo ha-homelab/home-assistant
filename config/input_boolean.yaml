@@ -61,6 +61,9 @@ studio_sticky:
 summer:
   icon: mdi:briefcase
   name: Summer
+thermostat_sticky:
+  icon: mdi:thermometer
+  name: Thermostat sticky
 winter:
   icon: mdi:briefcase
   name: Winter

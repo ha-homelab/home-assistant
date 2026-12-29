@@ -13,6 +13,9 @@
   conditions:
   - condition: template
     value_template: '{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered, 0) > 300 }}'
+  - condition: state
+    entity_id: input_boolean.thermostat_sticky
+    state: 'off'
   actions:
   - service: climate.set_temperature
     target:
