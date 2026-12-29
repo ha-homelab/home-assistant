@@ -347,6 +347,17 @@ curtain motor stays manually controllable with the remote. Sticky still blocks
 the automatic Studio closing movement, and Studio never opens automatically in
 the morning.
 
+### Thermostat sticky
+
+`input_boolean.thermostat_sticky` pauses both automatic heating rules for
+`climate.thermostat_2`. Rules 115 and 116 change the setpoint only while the
+helper is explicitly `off`; `on`, missing, `unknown` and `unavailable` states
+block those commands. Rule 115 retains its six-minute 19°C threshold and 17°C
+target. Rule 116 retains its five-minute active-heating trigger, 1°C decrease,
+cooldown and notification. Manual thermostat control is unaffected. The Home
+view shows the helper directly below the Nest climate card. See
+[Thermostat Sticky](../../docs/thermostat-sticky.md).
+
 ### Bathroom warmer
 
 The converted YM-WS-1 outlet uses `switch.bathroom_warmer` / Bathroom warmer.

@@ -64,6 +64,8 @@ before the details.
 
 ## Energy, batteries and water
 
+- [Thermostat Sticky](thermostat-sticky.md): pause automatic heating setpoint
+  changes.
 - [Victron Off-grid mode](victron-black-start.md): the persistent island-mode
   operator choice and battery shutdown behavior.
 - [Victron MQTT keepalive](victron-mqtt-keepalive.md): telemetry refresh automation.

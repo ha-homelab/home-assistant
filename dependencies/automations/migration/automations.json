@@ -3208,11 +3208,17 @@
         "action",
         "mode"
       ],
-      "behavior_sha256": "d3e454cfd79c349dd64ea666d6a575c44ee8f55398883ef735ee6dc080d343a4",
+      "behavior_sha256": "201ac7a08771ae3eff9e30a858cba68f9cabb85cc40450deba7d0d9186534f7e",
       "references": [
         "climate.set_temperature",
-        "climate.thermostat_2"
-      ]
+        "climate.thermostat_2",
+        "input_boolean.thermostat_sticky"
+      ],
+      "behavior_change": {
+        "date": "2026-12-29",
+        "reason": "Skip automatic thermostat setpoint changes while input_boolean.thermostat_sticky is not explicitly off; preserve triggers, timing, target and setpoint actions.",
+        "previous_change": null
+      }
     },
     {
       "order": 116,
@@ -3237,14 +3243,19 @@
         "action",
         "mode"
       ],
-      "behavior_sha256": "44f857059e9e3620d591a8e02c20e1076ed11fcf3886bd03b487058027f00fb7",
+      "behavior_sha256": "f25fb4bf635fc6700c0c8b98a1656d9ffd3b7e2794ae8da2b13a04fadd2d6e5f",
       "references": [
         "climate.set_temperature",
         "climate.thermostat_2",
+        "input_boolean.thermostat_sticky",
         "script.notify"
       ],
       "imported_behavior_sha256": "19de5962cc4c4808aa863638a263b7202c3c174d1064f9b62b2680e7cd30cdd8",
-      "behavior_change": "2026-09-22 runtime resilience audit"
+      "behavior_change": {
+        "date": "2026-12-29",
+        "reason": "Skip automatic thermostat setpoint changes while input_boolean.thermostat_sticky is not explicitly off; preserve triggers, timing, target and setpoint actions.",
+        "previous_change": "2026-09-22 runtime resilience audit"
+      }
     },
     {
       "order": 118,

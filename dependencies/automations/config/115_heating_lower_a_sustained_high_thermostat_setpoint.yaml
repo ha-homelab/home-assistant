@@ -3,13 +3,17 @@
 - id: ha_homelab_heating_lower_a_sustained_high_thermostat_setpoint
   alias: 'Heating: Lower a sustained high thermostat setpoint'
   description: Lower a sustained high thermostat setpoint. Responds to climate.thermostat_2 (temperature)
-    above 19 for 00:06:00.
+    above 19 for 00:06:00. Runs only while input_boolean.thermostat_sticky is off.
   triggers:
   - platform: numeric_state
     entity_id: climate.thermostat_2
     attribute: temperature
     above: 19
     for: 00:06:00
+  conditions:
+  - condition: state
+    entity_id: input_boolean.thermostat_sticky
+    state: 'off'
   actions:
   - service: climate.set_temperature
     target:
