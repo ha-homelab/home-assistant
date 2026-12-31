@@ -323,6 +323,21 @@ The single-button remote in the studio uses code
 remote's repeated packets are suppressed by a two-second `last_triggered`
 check and by `mode: single`.
 
+### Dooya motor remotes
+
+`config/packages/curtain_rf_remotes.yaml` handles the Dooya motor remotes for
+all eight curtains. When the firmware publishes `rf/received` with
+`format: dooya`, the automation matches the private `remote_id` and `channel`
+from `secrets.yaml` against the canonical cover's room guard. Open requires
+`button: 1`, `check: 1`; Close requires `button: 3`, `check: 3`. The automation
+runs only while that guard is off: the canonical cover then turns the guard
+on, waits four seconds, sends the same Dooya Open or Close tuple, waits for the
+Wi-Fi fallback, and releases the guard as usual. Presses while the guard is
+already on are ignored because the physical remote controls the powered motor
+directly. Stop frames and unknown remote identities are ignored. Repeated
+packets from one Dooya press are suppressed in firmware for 350 ms before the
+event reaches MQTT.
+
 ## RF stop command
 
 Each canonical curtain `stop_cover` sends a Dooya stop frame with
