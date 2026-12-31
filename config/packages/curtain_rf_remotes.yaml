@@ -1,0 +1,100 @@
+# Dooya curtain motor remotes: when a remote button arrives while the matching
+# room guard is off, let the canonical synthetic cover power the guard, wait
+# four seconds, and replay the same Dooya command with its Wi-Fi fallback.
+# Presses while the guard is already on work directly through the physical
+# remote, so they are intentionally left alone.
+automation:
+  - id: rf_dooya_curtain_remote_wake
+    alias: "RF: Dooya curtain remote wake and replay"
+    description: >-
+      Start the canonical synthetic cover for a Dooya motor remote button only
+      when that curtain's guard is off. The cover wrapper powers the guard,
+      waits four seconds, and sends the same Open or Close Dooya tuple. Ignore
+      presses while the guard is on, unknown remotes, Stop frames, and malformed
+      MQTT payloads.
+    mode: parallel
+    max: 8
+    trace:
+      stored_traces: 10
+    variables:
+      remotes:
+        - remote_id: !secret living_main_curtain_rf_remote_id
+          channel: !secret living_main_curtain_rf_channel
+          cover: cover.curtain_voice_living
+          guard: switch.living_guard
+        - remote_id: !secret living_sheer_curtain_rf_remote_id
+          channel: !secret living_sheer_curtain_rf_channel
+          cover: cover.curtain_voice_living_sheer
+          guard: switch.living_guard
+        - remote_id: !secret dining_curtain_rf_remote_id
+          channel: !secret dining_curtain_rf_channel
+          cover: cover.curtain_voice_dining
+          guard: switch.dining_guard
+        - remote_id: !secret kitchen_curtain_rf_remote_id
+          channel: !secret kitchen_curtain_rf_channel
+          cover: cover.curtain_voice_kitchen
+          guard: switch.kitchen_guard
+        - remote_id: !secret bedroom_curtain_rf_remote_id
+          channel: !secret bedroom_curtain_rf_channel
+          cover: cover.curtain_voice_bedroom
+          guard: switch.bedroom_guard
+        - remote_id: !secret studio_curtain_rf_remote_id
+          channel: !secret studio_curtain_rf_channel
+          cover: cover.curtain_voice_studio
+          guard: switch.studio_guard
+        - remote_id: !secret mishka_one_curtain_rf_remote_id
+          channel: !secret mishka_one_curtain_rf_channel
+          cover: cover.curtain_voice_mishka_one
+          guard: switch.mishka_guard
+        - remote_id: !secret mishka_two_curtain_rf_remote_id
+          channel: !secret mishka_two_curtain_rf_channel
+          cover: cover.curtain_voice_mishka_two
+          guard: switch.mishka_guard
+      packet: "{{ trigger.payload | from_json({}) }}"
+      operation: >-
+        {%- set p = packet if packet is mapping else {} -%}
+        {%- if p.get('source') == 'rf'
+              and p.get('origin') == 'radio'
+              and p.get('format') == 'dooya'
+              and p.get('button') in [1, 3]
+              and p.get('check') == p.get('button') -%}
+          {{- 'open' if p.get('button') == 1 else 'close' -}}
+        {%- endif -%}
+      match_cover: >-
+        {%- set p = packet if packet is mapping else {} -%}
+        {%- set ns = namespace(cover='') -%}
+        {%- for item in remotes -%}
+          {%- if p.get('remote_id') == (item.remote_id | int)
+                and p.get('channel') == (item.channel | int)
+                and operation in ['open', 'close'] -%}
+            {%- set ns.cover = item.cover -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{- ns.cover -}}
+      match_guard: >-
+        {%- set p = packet if packet is mapping else {} -%}
+        {%- set ns = namespace(guard='') -%}
+        {%- for item in remotes -%}
+          {%- if p.get('remote_id') == (item.remote_id | int)
+                and p.get('channel') == (item.channel | int)
+                and operation in ['open', 'close'] -%}
+            {%- set ns.guard = item.guard -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{- ns.guard -}}
+    triggers:
+      - trigger: mqtt
+        topic: rf/received
+        qos: 0
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ operation in ['open', 'close']
+             and match_cover != ''
+             and match_guard != ''
+             and not is_state(match_guard, 'on') }}
+    actions:
+      - action: "cover.{{ 'open_cover' if operation == 'open' else 'close_cover' }}"
+        target:
+          entity_id: "{{ match_cover }}"
+        continue_on_error: true
